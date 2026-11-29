@@ -1906,7 +1906,9 @@ def render_camera(src, work, cfg, with_subs):
     fps = 60 if video_fps(src) >= 50 else 30
     qp = quality_profile(cfg)
     lz = "" if qp.get("plain") else ":flags=lanczos"
-    TOP, CAM_H, LINE = 120, 640, 8
+    entier = cc.get("game", "entier") != "zoom"     # entier = on voit tout l'écran du jeu
+    TOP, LINE = 120, 8
+    CAM_H = 760 if entier else 640
     G0 = TOP + LINE + CAM_H + LINE
     GH = 1920 - G0
     ev = lambda n: max(2, int(n) // 2 * 2)
@@ -1921,6 +1923,7 @@ def render_camera(src, work, cfg, with_subs):
     choices = [min(max(0, g), W - gw) for g in choices]
     gx = ev(min(choices, key=lambda g: (overlap(g), abs(g - center))))
 
+    GFH = min(GH, ev(1080 * H / W))          # hauteur du jeu entier (608 pour un live 16:9)
     names = {"streamer": streamer_name(info.get("channel", "")),
              "plateforme": "YouTube" if info.get("platform") == "youtube" else "Twitch"}
     def fill(tpl):
@@ -1945,8 +1948,18 @@ def render_camera(src, work, cfg, with_subs):
          "[0:v]split=2[s1][s2];"
          f"[s1]crop={cw}:{ch}:{cx}:{cy},scale=1080:{CAM_H}:force_original_aspect_ratio=increase{lz},"
          f"crop=1080:{CAM_H},setsar=1,fps={fps}[cam];"
+         + (
+         # jeu entier : toute l'image du live en largeur, la caméra floutée dedans (pas de visage en double),
+         # et le même jeu flouté derrière pour remplir la place
+         f"[s2]split=2[ga][gb];[gb]crop={cw}:{ch}:{cx}:{cy},boxblur=30:3[gcb];[ga][gcb]overlay={cx}:{cy},"
+         f"split=2[gf1][gf2];"
+         f"[gf1]scale=1080:{GH}:force_original_aspect_ratio=increase,crop=1080:{GH},boxblur=24:4,"
+         f"eq=brightness=-0.18,setsar=1,fps={fps}[gbg];"
+         f"[gf2]scale=1080:{GFH}{lz},setsar=1,fps={fps}[gfg];"
+         f"[gbg][gfg]overlay=0:0:shortest=1[game];"
+         if entier else
          f"[s2]crop={gw}:{H}:{gx}:0,scale=1080:{GH}:force_original_aspect_ratio=increase{lz},"
-         f"crop=1080:{GH},setsar=1,fps={fps}[game];"
+         f"crop=1080:{GH},setsar=1,fps={fps}[game];") +
          f"[bg0]drawbox=x=0:y=0:w=1080:h={TOP}:color=0x{bar}:t=fill,"
          f"drawbox=x=0:y={TOP}:w=1080:h={LINE}:color=0x{l1}:t=fill,"
          f"drawbox=x=0:y={TOP + LINE + CAM_H}:w=1080:h={LINE}:color=0x{l2}:t=fill[bg1];"
@@ -1961,7 +1974,7 @@ def render_camera(src, work, cfg, with_subs):
         fontname = "Anton" if font.endswith("Anton-Regular.ttf") else \
             "Liberation Sans Narrow" if "Narrow" in font else "DejaVu Sans"
         _srt_to_ass_plain(work / "subs.srt", work / "subs.ass", fontname, 84 if fontname == "Anton" else 76,
-                          G0 + int(GH * 0.68))
+                          G0 + GFH + 36 if entier else G0 + int(GH * 0.68))
         g += f",subtitles=subs.ass:fontsdir='{Path(font).parent}'"
     g += _finish_filters(qp) + "[v]"
     out = work / "final.mp4"

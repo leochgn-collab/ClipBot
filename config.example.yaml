@@ -57,6 +57,7 @@ video:
     title: "{streamer} en live sur GTA 6"
     label: "Clip : {streamer} ({plateforme})"
     style: rouge                   # rouge, jaune, twitch ou bleu
+    game: entier                   # entier = tout l'écran du jeu ; zoom = centre du jeu agrandi
     fallback: bandeau              # présentation utilisée si aucune caméra n'est visible
   bandeau:
     line1: "ABONNEZ-VOUS"
