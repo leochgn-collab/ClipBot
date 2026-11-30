@@ -1893,6 +1893,7 @@ def detect_facecam(src):
     r, okr = _snap_edge(gx, mo, rows, fx + 1.3 * fw, fcx + 3.6 * fw, +1, W)
     t, okt = _snap_edge(gy.T, mo.T, cols, fcy - 2.8 * fh, fy - 0.15 * fh, -1, H)
     b, okb = _snap_edge(gy.T, mo.T, cols, fy + 1.4 * fh, fcy + 4.2 * fh, +1, H)
+    real_edges = sum((okl, okr, okt, okb))          # vrais bords d'incrustation trouvés
     # côté non trouvé mais bord de l'écran tout proche : la caméra est collée au bord
     if not okl and fcx - 3.6 * fw <= 0:
         l, okl = 0, True
@@ -1925,7 +1926,15 @@ def detect_facecam(src):
         l, r = max(0, L), min(W, R)
         t, b = max(0, T), min(H, B)
         bw, bh = r - l, b - t
-    if bw * bh > 0.35 * W * H:      # « caméra » qui prend plus d'un tiers de l'écran : pas une incrustation
+    touch = sum((l <= 0, r >= W, t <= 0, b >= H))
+    # Live « face caméra » (IRL, discussion) : le visage EST l'image, il n'y a pas d'incrustation.
+    # Une vraie incrustation : visage petit (< 11 % de la largeur) et un cadre repérable
+    # (au moins 2 côtés : vrais bords ou bords de l'écran).
+    if fw > 0.11 * W or real_edges + touch < 2 or not sane:
+        log.info("Pas d'incrustation caméra (live face caméra ou cadre introuvable) : visage %d %% de la largeur, "
+                 "%d bord(s) trouvé(s)", 100 * fw / W, real_edges + touch)
+        return "plein" if fw > 0.11 * W else None
+    if bw * bh > 0.30 * W * H:      # « caméra » qui prend près d'un tiers de l'écran : pas une incrustation
         log.info("Caméra trop grande (%d %% de l'image) : pas de présentation caméra pour ce clip",
                  100 * bw * bh / (W * H))
         return None
@@ -1963,7 +1972,7 @@ def facecam_box(src, c, cfg=None):
         if m:
             log.info("Caméra : position réglée à la main pour %s", (c or {}).get("channel"))
             return m
-    f = BASE / "work" / "facecam.json"
+    f = BASE / "work" / "facecam2.json"
     key = (c or {}).get("channel", "?").lower()
     try:
         mem = json.loads(f.read_text())
@@ -1974,6 +1983,8 @@ def facecam_box(src, c, cfg=None):
     except Exception as e:
         log.warning("Recherche de la caméra impossible : %s", e)
         box = None
+    if box == "plein":            # live face caméra : pas de présentation caméra, et pas d'ancien cadre
+        return None
     if box:
         mem[key] = {"box": box, "t": time.time()}
         try:
