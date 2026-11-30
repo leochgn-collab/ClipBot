@@ -390,7 +390,7 @@ pre{background:#0a0c10;border:1px solid var(--line);border-radius:8px;padding:12
 <main>{% for m in get_flashed_messages() %}<div class="flash">{{m}}</div>{% endfor %}
 {{ body|safe }}</main>
 {% if session.ok %}<nav class="tabbar" aria-label="Menu">
-{% set more = request.endpoint in ('menu','security','stats','trends','channels','cookies','media','logs','tiktok_login') %}
+{% set more = request.endpoint in ('menu','security','stats','trends','channels','cookies','media','logs','tiktok_login','remote_login') %}
 <a href="{{url_for('home')}}" class="{{'on' if request.endpoint=='home'}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>
 <a href="{{url_for('available')}}" class="{{'on' if request.endpoint=='available'}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Clips</a>
 <a href="{{url_for('history')}}" class="{{'on' if request.endpoint=='history'}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historique</a>
@@ -478,6 +478,7 @@ def menu():
 <a class="btn sec" href="{{url_for('trends')}}">🔥 Tendances (ce qui marche chez les clippers)</a>
 <a class="btn sec" href="{{url_for('channels')}}">Chaînes autorisées</a>
 <a class="btn sec" href="{{url_for('tiktok_login')}}">📱 Connexion TikTok (QR code)</a>
+<a class="btn sec" href="{{url_for('remote_login', site='instagram')}}">📱 Connexion Instagram</a>
 <a class="btn sec" href="{{url_for('security')}}">🔐 Sécurité (double authentification)</a>
 <a class="btn sec" href="{{url_for('cookies')}}">Cookies</a>
 <a class="btn sec" href="{{url_for('media')}}">Captures et aperçus</a>
@@ -600,7 +601,7 @@ HISTORY_TABLE = """{% if rows %}<table><tr><th>Date</th><th>Chaîne</th><th>Titr
 <td>{{r.title}}{% if r.error %}<div class="err">{{r.error}}</div>{% endif %}</td>
 <td><span class="b {{r.status or 'new'}}">{{ {'done':'publié','error':'erreur'}.get(r.status, 'en cours') }}</span>{% if r.tries %}<div class="mut" style="font-size:12px">{{r.tries}} essai(s)</div>{% endif %}</td>
 <td>{% if r.youtube_id and r.youtube_id!='navigateur' %}<a href="https://youtube.com/shorts/{{r.youtube_id}}" target="_blank">YouTube</a>{% elif r.youtube_id %}YouTube ✓{% endif %}
-{% if r.tiktok_id %}<br>TikTok ✓{% endif %}</td>
+{% if r.tiktok_id %}<br>TikTok ✓{% endif %}{% if r.instagram_id %}<br>Instagram ✓{% endif %}</td>
 <td><form method="post" action="{{url_for('clip_action')}}" class="row" style="flex:none;gap:4px">
 <input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="sid" value="{{r.source_id}}">
 {% if r.status=='error' %}<button class="sm" name="a" value="retry">Réessayer</button>
@@ -692,6 +693,116 @@ def tiktok_qr_png():
     resp = app.response_class(png.read_bytes(), mimetype="image/png")
     resp.headers["Cache-Control"] = "no-store"
     return resp
+
+
+REMOTE_SITES = {"instagram": "Instagram", "tiktok": "TikTok", "youtube": "YouTube"}
+
+
+def _remote_files():
+    w = resolve(load_cfg().get("work_dir", "work"))
+    return w / "remote.jpg", w / "remote.json", w / "remote_cmd"
+
+
+@app.route("/connexion/<site>", methods=["GET", "POST"])
+@login_required
+def remote_login(site):
+    if site not in REMOTE_SITES:
+        abort(404)
+    img, st, _ = _remote_files()
+    if request.method == "POST":
+        if job_running() or (BASE / "trigger" / "request").exists():
+            flash("Un passage est en cours : attends qu'il finisse (ou Arrêter), puis réessaie.")
+        else:
+            img.unlink(missing_ok=True)
+            st.parent.mkdir(parents=True, exist_ok=True)
+            st.write_text(json.dumps({"state": "wait", "msg": "Démarrage du navigateur…", "t": time.time()}))
+            start_job("remote:" + site)
+        return redirect(url_for("remote_login", site=site))
+    return page("""<h1>Connexion {{name}}</h1>
+<div class="card">
+<p>Touche <b>Ouvrir</b> : la page de connexion de {{name}} s'affiche ici, comme sur ton téléphone.
+<b>Touche l'image</b> pour cliquer (champ, bouton), <b>écris</b> dans la case en dessous puis « Écrire ».
+Dès que le compte est connecté, c'est fini (ClipBot garde la connexion).</p>
+<p class="mut" style="font-size:13px">Ce que tu tapes va directement au navigateur de ClipBot sur ton serveur : ce n'est enregistré nulle part.
+Connecte le compte de RedifStream, pas ton compte perso. Si {{name}} demande un code (SMS, e-mail, appli), tape-le de la même façon.</p>
+<form method="post"><input type="hidden" name="csrf" value="{{csrf_token()}}"><button>🌐 Ouvrir la connexion {{name}}</button></form>
+<p id="rm-msg" style="margin-top:14px"><b></b></p>
+<img id="rm-img" alt="page {{name}}" style="display:none;width:100%;max-width:420px;border:1px solid var(--line);border-radius:10px;cursor:pointer">
+<div id="rm-ctl" style="display:none;max-width:420px">
+<div class="row" style="margin-top:10px"><input id="rm-txt" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Texte à écrire">
+<button type="button" style="flex:0 0 auto" onclick="send({a:'type',text:txt.value});txt.value=''">Écrire</button></div>
+<label style="font-size:13px"><input type="checkbox" id="rm-hide" style="width:auto" onchange="txt.type=this.checked?'password':'text'"> masquer (mot de passe)</label>
+<div class="row" style="margin-top:8px;gap:6px">
+<button type="button" class="sec sm" onclick="send({a:'key',k:'Enter'})">Entrée ↵</button>
+<button type="button" class="sec sm" onclick="send({a:'key',k:'Backspace'})">⌫</button>
+<button type="button" class="sec sm" onclick="send({a:'key',k:'Tab'})">Tab</button>
+<button type="button" class="sec sm" onclick="send({a:'scroll',dir:'down'})">▼</button>
+<button type="button" class="sec sm" onclick="send({a:'scroll',dir:'up'})">▲</button>
+<button type="button" class="sec sm" onclick="send({a:'close'})">Fermer</button></div></div>
+</div>
+<script>
+const img=document.getElementById("rm-img"), txt=document.getElementById("rm-txt"), ctl=document.getElementById("rm-ctl");
+const tok="{{csrf_token()}}"; let lastT=0;
+function send(c){const fd=new FormData();fd.append("csrf",tok);fd.append("cmd",JSON.stringify(c));
+ return fetch("{{url_for('remote_cmd', site=site)}}",{method:"POST",body:fd,credentials:"same-origin"})}
+img.addEventListener("click",e=>{const r=img.getBoundingClientRect();
+ send({a:"click",x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height})});
+txt.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();send({a:'type',text:txt.value}).then(()=>send({a:'key',k:'Enter'}));txt.value=''}});
+function poll(){fetch("{{url_for('remote_status', site=site)}}",{credentials:"same-origin"}).then(r=>r.json()).then(d=>{
+ document.querySelector("#rm-msg b").textContent=d.msg||"";
+ const live=d.state==="live";
+ if(live&&d.img_t&&d.img_t!==lastT){lastT=d.img_t;img.src="{{url_for('remote_img', site=site)}}?t="+d.img_t}
+ img.style.display=live?"block":"none"; ctl.style.display=live?"block":"none";
+}).catch(()=>{})}
+poll();setInterval(poll,1200);
+</script>""", name=REMOTE_SITES[site], site=site)
+
+
+@app.route("/connexion/<site>/status")
+@login_required
+def remote_status(site):
+    img, st, _ = _remote_files()
+    try:
+        d = json.loads(st.read_text())
+    except (OSError, ValueError):
+        d = {"state": "none", "msg": ""}
+    if d.get("state") == "live" and time.time() - d.get("t", 0) > 20:
+        d = {"state": "none", "msg": "Navigateur arrêté : touche « Ouvrir » pour recommencer"}
+    d["img_t"] = int(img.stat().st_mtime * 1000) if img.exists() else 0
+    return app.response_class(json.dumps(d), mimetype="application/json")
+
+
+@app.route("/connexion/<site>/img.jpg")
+@login_required
+def remote_img(site):
+    img, _, _ = _remote_files()
+    if not img.exists():
+        abort(404)
+    resp = app.response_class(img.read_bytes(), mimetype="image/jpeg")
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.route("/connexion/<site>/cmd", methods=["POST"])
+@login_required
+def remote_cmd(site):
+    _, _, d = _remote_files()
+    try:
+        c = json.loads(request.form.get("cmd", "{}"))
+    except ValueError:
+        abort(400)
+    if not isinstance(c, dict) or c.get("a") not in ("click", "type", "key", "scroll", "reload", "close"):
+        abort(400)
+    c = {k: c[k] for k in ("a", "x", "y", "text", "k", "dir") if k in c}
+    if "text" in c:
+        c["text"] = str(c["text"])[:200]
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / f"{time.time_ns()}.json"
+    fd = _os.open(str(f) + ".tmp", _os.O_WRONLY | _os.O_CREAT | _os.O_TRUNC, 0o600)
+    with _os.fdopen(fd, "w") as fh:
+        fh.write(json.dumps(c))
+    _os.replace(str(f) + ".tmp", f)
+    return ("", 204)
 
 
 def yt_block_info():
@@ -1110,6 +1221,7 @@ def settings():
         cfg["rythme_choisi"] = True
         cfg["rotation"] = "rotation" in f
         v["max_duration"] = num("max_duration", 59)
+        v.setdefault("series", {})["enabled"] = "series" in f
         v.setdefault("subtitles", {})["enabled"] = "subs" in f
         v["layout"] = f.get("layout") if f.get("layout") in ("camera", "bandeau", "flou") else "camera"
         v["layout_choisi"] = True
@@ -1117,6 +1229,12 @@ def settings():
         cam["title"] = (f.get("cam_title") or "{streamer} en live sur GTA 6").strip()[:60]
         cam["label"] = (f.get("cam_label") or "Clip : {streamer} ({plateforme})").strip()[:60]
         cam["game"] = "zoom" if f.get("cam_game") == "zoom" else "entier"
+        posi = {}
+        for ln in (f.get("cam_positions") or "").splitlines():
+            name, _, val = ln.partition(":")
+            if name.strip() and val.strip():
+                posi[name.strip()[:40]] = val.strip().lower()[:40]
+        cam["positions"] = posi
         cam["style"] = f.get("cam_style") if f.get("cam_style") in ("rouge", "jaune", "twitch", "bleu") else "rouge"
         bd = v.setdefault("bandeau", {})
         for k, d in (("line1", "ABONNEZ-VOUS"), ("line2", "ET LIKEZ !"), ("footer", "REDIFSTREAM")):
@@ -1163,6 +1281,9 @@ def settings():
         for p in ("youtube", "tiktok"):
             pub[p]["enabled"] = f"{p}_on" in f
             pub[p]["method"] = f.get(f"{p}_method", "browser")
+        pub.setdefault("instagram", {})["enabled"] = "instagram_on" in f
+        pub["instagram"]["method"] = "browser"
+        cfg["instagram_url"] = (f.get("instagram_url") or "").strip()[:200]
         pub["youtube"]["privacy"] = f.get("yt_privacy", "public")
         meta["title"] = f.get("title", meta["title"])
         meta["spoken_titles"] = "spoken_titles" in f
@@ -1251,6 +1372,7 @@ En mode créneaux, « 1 clip toutes les » et les heures d'activité ne servent 
 <div><label>Clips max par passage</label><input type="number" name="per_run" value="{{cfg.max_posts_per_run}}"></div>
 <div><label>Clips max par 24 h</label><input type="number" name="per_day" value="{{cfg.max_posts_per_day}}"></div>
 <div><label>Durée max (s)</label><input type="number" name="max_duration" value="{{v.max_duration}}"></div></div>
+<label><input type="checkbox" name="series" style="width:auto" {{'checked' if (v.series or {}).enabled is not false}}> Séries « Partie 1 / Partie 2 » : quand l'action continue, le moment est coupé en deux clips publiés à la suite (la partie 1 finit sur « la suite sur mon profil »)</label>
 <label><input type="checkbox" name="subs" style="width:auto" {{'checked' if (v.subtitles or {}).enabled}}> Sous-titres automatiques</label></div>
 
 <div class="card"><h2 style="margin-top:0">🎞️ Qualité vidéo</h2>
@@ -1276,6 +1398,10 @@ En mode créneaux, « 1 clip toutes les » et les heures d'activité ne servent 
 {% set cg = (v.camera or {}).game or 'entier' %}
 <option value="entier" {{'selected' if cg != 'zoom'}}>Jeu entier (on voit tout l'écran)</option>
 <option value="zoom" {{'selected' if cg == 'zoom'}}>Jeu zoomé au centre (remplit la place, coupe les côtés)</option></select>
+<label>Caméra placée à la main (si la détection automatique la rate)</label>
+<textarea name="cam_positions" rows="3" placeholder="domingo: haut-droite&#10;mastu: bas-gauche grande">{% for k,val in ((v.camera or {}).positions or {}).items() %}{{k}}: {{val}}
+{% endfor %}</textarea>
+<p class="mut" style="font-size:13px">Une ligne par streamer : coin (haut-gauche, haut-droite, bas-gauche, bas-droite) et taille si besoin (petite, moyenne, grande).</p>
 <label>Titre du haut (Caméra + jeu)</label><input name="cam_title" maxlength="60" value="{{(v.camera or {}).title or '{streamer} en live sur GTA 6'}}">
 <label>Étiquette sur la caméra</label><input name="cam_label" maxlength="60" value="{{(v.camera or {}).label or 'Clip : {streamer} ({plateforme})'}}">
 <p class="mut" style="font-size:13px">{streamer} = nom du streamer, {plateforme} = Twitch ou YouTube.</p>
@@ -1334,6 +1460,13 @@ En mode créneaux, « 1 clip toutes les » et les heures d'activité ne servent 
 <a href="{{url_for('cookies')}}">Cookies → TikTok</a> depuis un PC ;
 2) sur l'accueil, « Vérifier les connexions » ; 3) coche TikTok ci-dessus et Enregistrer.
 {% if tiktok_cookies %}<b style="color:var(--ok)">✅ Cookies TikTok présents</b>{% else %}<b style="color:var(--ko)">❌ Cookies TikTok absents</b>{% endif %}</div>
+<div class="row" style="margin-bottom:8px">
+<label style="flex:0 0 auto;min-width:200px;margin:0"><input type="checkbox" name="instagram_on" style="width:auto" {{'checked' if (pub.instagram or {}).enabled}}> Instagram Reels</label>
+<a class="btn sec sm" href="{{url_for('remote_login', site='instagram')}}">📱 Se connecter à Instagram</a></div>
+<div class="mut" style="font-size:13px;margin:0 0 10px">Instagram passe en plus : s'il échoue, le clip reste publié sur YouTube et TikTok (tu reçois une notification).
+Connecte le compte Instagram de RedifStream, pas ton compte perso.</div>
+<label>Lien de ton compte Instagram</label>
+<input name="instagram_url" value="{{cfg.instagram_url or ''}}" placeholder="https://www.instagram.com/redifstream">
 <label>Lien de ton compte TikTok (bouton « Voir sur TikTok »)</label>
 <input name="tiktok_url" value="{{cfg.tiktok_url or ''}}" placeholder="https://www.tiktok.com/@redifstream">
 <label>Lien de ta chaîne YouTube (bouton « Voir sur YouTube »)</label>

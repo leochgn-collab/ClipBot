@@ -52,6 +52,10 @@ video:
     text_banner: false             # bandeau jaune avec la réplique la plus forte pendant 2,5 s
     fallback: ""                   # texte si aucune réplique forte (ex. « REGARDE JUSQU'À LA FIN »)
   max_duration: 59                 # secondes
+  series:                          # « Partie 1 / Partie 2 » quand l'action continue après 59 s
+    enabled: true
+    max_per_live: 1                # séries max par live
+    min_strength: 0.45             # seulement les moments assez forts (0 à 1)
   layout: camera                   # camera = caméra du streamer en haut + jeu ; bandeau = design A ; flou = fond flou
   camera:
     title: "{streamer} en live sur GTA 6"
@@ -94,6 +98,7 @@ metadata:
     from_trends: 2                 # + ceux qui font le plus de vues chez les clippers (page Tendances)
     tiktok: [fyp, pourtoi]
     youtube: [shorts]
+    instagram: [reels, reelsfrance]
     max_tiktok: 6
     max_youtube: 5
 
@@ -104,6 +109,8 @@ publish:
     token_file: secrets/youtube_token.json   # créé par auth_youtube.py
     privacy: public                # public / unlisted / private
     category_id: 20                # 20 = Jeux vidéo
+  instagram:                       # Reels Instagram (navigateur) ; connexion : Réglages → Instagram
+    enabled: false
   tiktok:
     enabled: true
     method: browser                # browser = via le navigateur | api = API officielle

@@ -66,10 +66,11 @@ class State:
                 title TEXT, status TEXT, youtube_id TEXT, tiktok_id TEXT,
                 tries INTEGER DEFAULT 0, error TEXT, updated TEXT)"""
         )
-        try:
-            self.db.execute("ALTER TABLE clips ADD COLUMN kind TEXT")   # type de passage (stats)
-        except sqlite3.OperationalError:
-            pass
+        for col in ("kind", "instagram_id"):      # type de passage (stats), publication Instagram
+            try:
+                self.db.execute(f"ALTER TABLE clips ADD COLUMN {col} TEXT")
+            except sqlite3.OperationalError:
+                pass
         self.db.commit()
 
     def get(self, sid):
@@ -940,6 +941,24 @@ def youtube_rediffs(cfg, url, login, scan=True):
     return vods
 
 
+def load_series(cfg):
+    try:
+        return json.loads((resolve(cfg.get("work_dir", "work")) / "series.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save_series(cfg, p1, c2):
+    d = load_series(cfg)
+    d[p1] = c2
+    if len(d) > 200:                      # on garde les plus récentes
+        d = dict(list(d.items())[-200:])
+    try:
+        (resolve(cfg.get("work_dir", "work")) / "series.json").write_text(json.dumps(d, ensure_ascii=False))
+    except OSError:
+        pass
+
+
 def vod_candidates(cfg, login, vods, clips, state, moments, model, scan=True, own_clips=frozenset()):
     """Extraits pris dans les rediffusions d'une chaîne, en plus des clips Twitch :
     1) les moments repris par les comptes de clippers (YouTube/TikTok), retrouvés dans le live ;
@@ -958,6 +977,13 @@ def vod_candidates(cfg, login, vods, clips, state, moments, model, scan=True, ow
                 if st == "done":
                     start = int(float(sid.rsplit(":", 1)[1]))
                     blocked.append((start, start + length))
+        # Parties 2 déjà prévues (la partie 1 a pu sortir, son passage est donc « bloqué » maintenant)
+        for p1, c2 in load_series(cfg).items():
+            if p1.startswith(f"vod:{vid}:") and c2["source_id"] not in {x["source_id"] for x in out}:
+                row = state.get(c2["source_id"]) if state is not None else None
+                if not (row and row["status"] == "done"):
+                    out.append(dict(c2))
+                blocked.append((c2["start"], c2["end"]))
         boosts = []
         for cl in clips:
             if cl.get("video_id") == vid and cl.get("vod_offset") is not None:
@@ -977,16 +1003,21 @@ def vod_candidates(cfg, login, vods, clips, state, moments, model, scan=True, ow
 
         def add(start, end, views, rank):
             rank -= fresh
-            out.append({"source_id": f"vod:{vid}:{int(round(start))}", "platform": "twitch-vod",
+            out.append(c := {"source_id": f"vod:{vid}:{int(round(start))}", "platform": "twitch-vod",
                         "kind": "clipper" if views > 0 else "moment",
                         "channel": v["user_name"], "title": v["title"], "url": v["url"],
                         "views": views, "credit_url": f"https://twitch.tv/{login}",
                         "start": start, "end": end, "rank": round(rank, 3)})
+            return c
 
         import analyse
+        import numpy as np
+        ser = cfg["video"].get("series") or {}
+        series_left = int(ser.get("max_per_live", 1)) if ser.get("enabled", True) else 0
         vc = analyse.voice_curve(v["feats"])      # pour couper dans les silences, pas en pleine phrase
         # 1) Moments repris par les clippers (prioritaires : déjà validés par le public)
         ms = moments.get(vid, [])
+        clipper_added = []
 
         def agree(o, d):          # combien de clippers ont repris ce même passage
             return sum(1 for o2, d2, _ in ms if o2 < o + d and o < o2 + d2)
@@ -997,7 +1028,7 @@ def vod_candidates(cfg, login, vods, clips, state, moments, model, scan=True, ow
                 continue
             n = agree(offset, dur)
             s0, e0 = analyse.snap(offset, end, v["feats"], min(10, end - offset), length, vc)
-            add(s0, e0, max(int(views), 1), 3 + min(0.7, math.log10(int(views) + 1) / 10) + min(0.29, 0.1 * (n - 1)))
+            clipper_added.append(add(s0, e0, max(int(views), 1), 3 + min(0.7, math.log10(int(views) + 1) / 10) + min(0.29, 0.1 * (n - 1))))
             blocked.append((offset, end))
         # Exemples pour l'apprentissage : passages repris par les clippers et par les viewers
         P = analyse.per_second(v["levels"], v["feats"])
@@ -1030,6 +1061,35 @@ def vod_candidates(cfg, login, vods, clips, state, moments, model, scan=True, ow
         ex = analyse.excitement(P, model) if len(P) else None
         if ex is not None and chat is not None:
             ex = ex + 2 * (ex.std() + 1e-6) * chat[:len(ex)] if len(chat) >= len(ex) else ex
+        def try_series(c1):
+            """Série : si l'action continue juste après (aussi fort), partie 2 qui démarre pile où la partie 1
+            s'arrête. La partie 1 finit sur « la suite sur mon profil ». Retourne 1 si une série est créée."""
+            if ex is None or c1.get("part"):
+                return 0
+            st, en = float(c1["start"]), float(c1["end"])
+            a, b = int(st), int(en)
+            cur, nxt = ex[a:b], ex[b:b + hl_len]
+            if len(cur) < 15 or len(nxt) < 0.8 * hl_len:
+                return 0
+            # seuil : la suite doit être dans le top 25 % des passages de cette durée du live
+            roll = np.convolve(ex, np.ones(hl_len) / hl_len, mode="valid") if len(ex) > hl_len else ex
+            thr = float(np.percentile(roll, 75))
+            log.debug("série ? %s %ds-%ds : action %.2f, après %.2f, seuil %.2f", vid, a, b,
+                      float(cur.mean()), float(nxt.mean()), thr)
+            if (float(nxt.mean()) < max(0.8 * float(cur.mean()), thr)
+                    or any(x < b + hl_len and y > b + 3 and x > a + 3 for x, y in blocked)):
+                return 0
+            _, e2 = analyse.snap(en, en + hl_len, v["feats"], min(20, hl_len), hl_len, vc)
+            e2 = min(max(e2, en + 15), en + hl_len)
+            c2 = add(en, e2, c1["views"], c1["rank"] + fresh - 0.01)
+            c2["kind"] = c1["kind"]
+            c1.update(part=1, series=c1["source_id"])
+            c2.update(part=2, series=c1["source_id"], parent=c1["source_id"])
+            save_series(cfg, c1["source_id"], c2)
+            blocked.append((en, e2))
+            log.info("Série Partie 1/2 : %s (%ds → %ds → %ds)", v["title"][:50], st, en, e2)
+            return 1
+
         for start, end, strength in picks:
             if ex is not None and len(ex) > end:
                 start, end = analyse.refine(start, end, v["feats"], ex, min_len=min(20, hl_len),
@@ -1053,7 +1113,13 @@ def vod_candidates(cfg, login, vods, clips, state, moments, model, scan=True, ow
                 if d:
                     start, end = d["s"], d["e"]
                     rank = 1 + min(0.99, 0.5 * min(1.0, strength) + 0.49 * d["score"])
-            add(start, end, 0, rank)
+            c1 = add(start, end, 0, rank)
+            if series_left > 0 and rank >= 1 + float(ser.get("min_strength", 0.45)):
+                series_left -= try_series(c1)
+        # séries aussi pour les moments repris par les clippers (déjà validés par le public)
+        for c1 in clipper_added:
+            if series_left > 0:
+                series_left -= try_series(c1)
     return out
 
 
@@ -1575,8 +1641,33 @@ def hook_text(work, cfg):
     return fb[:44] or None
 
 
+def _part_filter(work, font, accent, y):
+    """Séries : « PARTIE 1 » au début, et à la fin de la partie 1 « LA SUITE : PARTIE 2 SUR MON PROFIL »."""
+    f = work / "part.json"
+    if not f.exists():
+        return ""
+    try:
+        info = json.loads(f.read_text())
+        n, dur = int(info["part"]), float(info["dur"])
+    except (ValueError, KeyError, OSError):
+        return ""
+    (work / "part_badge.txt").write_text(f"PARTIE {n}", encoding="utf-8")
+    out = (f",drawtext=fontfile='{font}':expansion=none:textfile=part_badge.txt:fontsize=54:fontcolor=white:"
+           f"box=1:boxcolor=0x{accent}:boxborderw=16:x=(w-text_w)/2:y={y + 170}:enable='lt(t,3)'")
+    if n == 1 and dur > 8:
+        (work / "part_end.txt").write_text("LA SUITE :\nPARTIE 2\nSUR MON PROFIL", encoding="utf-8")
+        out += (f",drawtext=fontfile='{font}':expansion=none:textfile=part_end.txt:fontsize=72:fontcolor=white:"
+                f"box=1:boxcolor=black@0.78:boxborderw=34:line_spacing=14:x=(w-text_w)/2:y=(h-text_h)/2:"
+                f"enable='gte(t,{dur - 2.8:.2f})'")
+    return out
+
+
 def _hook_filter(work, font, accent, y):
-    """drawtext de la phrase d'accroche (fichier texte : pas de souci d'échappement)."""
+    """drawtext de la phrase d'accroche (fichier texte : pas de souci d'échappement), + repères de série."""
+    return _hook_only(work, font, accent, y) + _part_filter(work, font, accent, y)
+
+
+def _hook_only(work, font, accent, y):
     txt = (work / "hook.txt")
     if not txt.exists():
         return ""
@@ -1690,7 +1781,8 @@ def _find_faces(frames):
     import cv2
     import os.path
     casc = []
-    for f in ("haarcascade_frontalface_alt2.xml", "haarcascade_profileface.xml"):
+    for f in ("haarcascade_frontalface_alt2.xml", "haarcascade_profileface.xml",
+              "haarcascade_frontalface_default.xml"):
         p = os.path.join(getattr(getattr(cv2, "data", None), "haarcascades", ""), f)
         cl = cv2.CascadeClassifier(p) if os.path.exists(p) else None
         casc.append(cl if cl is not None and not cl.empty() else None)
@@ -1706,7 +1798,8 @@ def _find_faces(frames):
             if c is None:
                 continue
             for img, flip in ((eq, False), (eq[:, ::-1].copy(), True)) if k == 1 else ((eq, False),):
-                for (x, y, w, h) in c.detectMultiScale(img, 1.08, 6, minSize=(18, 18), maxSize=mx):
+                for (x, y, w, h) in c.detectMultiScale(img, 1.06, 5 if k != 2 else 7,
+                                                       minSize=(20, 20), maxSize=mx):
                     if flip:
                         x = g.shape[1] - x - w
                     found.append((int(x), int(y), int(w), int(h)))
@@ -1751,12 +1844,13 @@ def detect_facecam(src):
     except ImportError:
         log.warning("OpenCV absent : présentation caméra impossible (relance la mise à jour)")
         return None
-    frames = _gray_frames(src)
+    frames = _gray_frames(src, n=16, width=1280)      # 1280 px : les petites caméras restent détectables
     if len(frames) < 4:
         return None
     H, W = frames[0].shape
     faces = _find_faces(frames)
     if not faces:
+        log.info("Caméra : aucun visage trouvé dans le live")
         return None
     # regroupe les visages au même endroit
     clusters = []
@@ -1775,7 +1869,8 @@ def detect_facecam(src):
         else:
             clusters.append({"cx": cx, "cy": cy, "w": w, "items": [f], "frames": {i}})
     best = max(clusters, key=lambda c: (len(c["frames"]), c["w"]))
-    if len(best["frames"]) < max(3, int(0.35 * len(frames))):
+    if len(best["frames"]) < max(3, int(0.25 * len(frames))):
+        log.info("Caméra : pas de visage fixe (au mieux sur %d/%d images)", len(best["frames"]), len(frames))
         return None
     it = np.array([f[1:] for f in best["items"]], float)
     fx, fy, fw, fh = np.median(it, axis=0)
@@ -1840,8 +1935,34 @@ def detect_facecam(src):
     return (float(l / W), float(t / H), float(bw / W), float(bh / H))
 
 
-def facecam_box(src, c):
-    """Caméra du clip ; si on ne la voit pas sur ce clip, celle déjà trouvée pour ce streamer (≤ 30 jours)."""
+CAM_CORNERS = {"haut-gauche": (0, 0), "haut-droite": (1, 0), "bas-gauche": (0, 1), "bas-droite": (1, 1)}
+CAM_SIZES = {"petite": 0.20, "moyenne": 0.26, "grande": 0.33}
+
+
+def manual_cam(cfg, channel):
+    """Position réglée à la main pour ce streamer (Réglages → Design) : « domingo: haut-droite moyenne »."""
+    pos = ((cfg["video"].get("camera") or {}).get("positions") or {})
+    want = _hashtag(streamer_name(channel or ""))
+    for name, val in pos.items():
+        if _hashtag(streamer_name(str(name))) != want:
+            continue
+        words = str(val).lower().split()
+        corner = next((w for w in words if w in CAM_CORNERS), None)
+        if not corner:
+            return None
+        size = CAM_SIZES.get(next((w for w in words if w in CAM_SIZES), "moyenne"))
+        cx, cy = CAM_CORNERS[corner]
+        return (cx * (1 - size), cy * (1 - size), size, size)   # même proportion que l'image (16:9)
+    return None
+
+
+def facecam_box(src, c, cfg=None):
+    """Caméra du clip : position réglée à la main, sinon détectée, sinon celle déjà trouvée pour ce streamer."""
+    if cfg is not None:
+        m = manual_cam(cfg, (c or {}).get("channel", ""))
+        if m:
+            log.info("Caméra : position réglée à la main pour %s", (c or {}).get("channel"))
+            return m
     f = BASE / "work" / "facecam.json"
     key = (c or {}).get("channel", "?").lower()
     try:
@@ -2031,7 +2152,7 @@ def render(src, work, cfg, with_subs, c=None):
     v = cfg["video"]
     if v.get("layout") == "camera":
         progress("Recherche de la caméra du streamer", (c or {}).get("channel", ""))
-        box = facecam_box(src, c)
+        box = facecam_box(src, c, cfg)
         if box:
             cfg = {**cfg, "video": {**v, "_cam": box, "_clip": {"channel": (c or {}).get("channel", ""),
                                                                  "platform": (c or {}).get("platform", "")}}}
@@ -2136,8 +2257,9 @@ def auto_hashtags(cfg, c, platform):
         others.add(_hashtag(streamer_name(str(n or ""))))
     others.discard(me)
     base = [_hashtag(t) for t in h.get("base", ["gta6", "gta"])]
-    plat = [_hashtag(t) for t in (h.get("tiktok", ["fyp", "pourtoi"]) if platform == "tiktok"
-                                  else h.get("youtube", ["shorts"]))]
+    plat = [_hashtag(t) for t in {"tiktok": h.get("tiktok", ["fyp", "pourtoi"]),
+                                  "instagram": h.get("instagram", ["reels", "reelsfrance"])}.get(
+        platform, h.get("youtube", ["shorts"]))]
     trends = []
     # ceux qui font plus de vues chez les clippers, sans nommer un autre streamer
     for x in (load_trends(cfg).get("tables") or {}).get("Hashtags", []):
@@ -2151,7 +2273,7 @@ def auto_hashtags(cfg, c, platform):
     # priorité quand il faut couper : streamer, jeu, plateforme, sujet, tendances, autres tags du jeu
     prio = [me] + base[:1] + plat + topic + trends + base[1:]
     keep = set()
-    n = int(h.get("max_tiktok", 6) if platform == "tiktok" else h.get("max_youtube", 5))
+    n = int(h.get("max_" + platform, 6 if platform != "youtube" else 5))
     for t in prio:
         if t and len(keep) < n:
             keep.add(t)
@@ -2190,6 +2312,14 @@ def build_meta(cfg, c):
     title = fill(m["title"]).replace("<", "").replace(">", "")
     desc = fill(m["description"])
     tiktok_caption = fill(m.get("tiktok_caption", "{title}"))
+    if c.get("part"):
+        tag = f"(Partie {c['part']})"
+        title = (title[:100 - len(tag) - 1] + " " + tag) if len(title) + len(tag) + 1 > 100 else f"{title} {tag}"
+        hint = ("👉 La suite (partie 2) sur mon profil" if c["part"] == 1
+                else "👀 La partie 1 est juste avant sur mon profil")
+        tiktok_caption = f"{tiktok_caption.split(' #')[0]} {tag} {hint}" + (
+            " #" + tiktok_caption.split(" #", 1)[1] if " #" in tiktok_caption else "")
+        desc = hint + "\n" + desc
     tags = list(m.get("tags", []))
     if (m.get("hashtags") or {}).get("auto", True):
         def put(text, hs):
@@ -2202,6 +2332,7 @@ def build_meta(cfg, c):
             return text + ("\n\n" if "\n" in text else " ") + hs
         tt = auto_hashtags(cfg, c, "tiktok")
         yt = auto_hashtags(cfg, c, "youtube")
+        instagram_caption = put(tiktok_caption, " ".join(auto_hashtags(cfg, c, "instagram")))
         tiktok_caption = put(tiktok_caption, " ".join(tt))
         desc = put(desc, " ".join(yt))
         tags = list(dict.fromkeys([t.lstrip("#") for t in yt if t != "#shorts"] + tags))
@@ -2209,8 +2340,9 @@ def build_meta(cfg, c):
     else:
         tiktok_caption = tiktok_caption.replace("{hashtags}", "")
         desc = desc.replace("{hashtags}", "")
+        instagram_caption = tiktok_caption
     return {"title": title[:100], "description": desc[:4900],
-            "tags": tags, "tiktok_caption": tiktok_caption[:2200]}
+            "tags": tags, "tiktok_caption": tiktok_caption[:2200], "instagram_caption": instagram_caption[:2200]}
 
 
 # --------------------------------------------------------------------------
@@ -2499,10 +2631,18 @@ def order_candidates(cfg, state, candidates, max_tries=3):
     q = load_queue(cfg)
     skip = set(q["skip"])
     skip_vod = [x for x in skip if x.startswith("vod:")]
+    def parent_done(c):            # une partie 2 attend que sa partie 1 soit publiée
+        p = c.get("parent")
+        if not p:
+            return True
+        row = state.get(p)
+        return bool(row) and row["status"] == "done"
     out = [c for c in candidates
            if c["source_id"] not in seen and not seen.add(c["source_id"])
-           and c["source_id"] not in skip and not any(same_moment(c["source_id"], x) for x in skip_vod)
-           and not state.is_done(c["source_id"], max_tries)]
+           and (c.get("parent") or (c["source_id"] not in skip
+                                    and not any(same_moment(c["source_id"], x) for x in skip_vod)))
+           and c["source_id"] not in skip
+           and not state.is_done(c["source_id"], max_tries) and parent_done(c)]
     # Ordre : moments des clippers > clips des viewers > moments forts (chacun trié par force/vues)
     out.sort(key=lambda c: (c.get("rank", 2 + min(1.0, math.log10(c["views"] + 1) / 5)), c["views"]),
              reverse=True)
@@ -2522,6 +2662,9 @@ def order_candidates(cfg, state, candidates, max_tries=3):
                 return i
         return len(q["top"])
     out.sort(key=top_pos)
+    # La partie 2 d'une série dont la partie 1 vient de sortir passe en tête (au créneau suivant)
+    if last:
+        out.sort(key=lambda c: c.get("parent") != str(last[0]))
     return out
 
 
@@ -2595,21 +2738,23 @@ def run(cfg, dry_run=False, only=None, force=False):
         candidates = order_candidates(cfg, state, candidates, max_tries)
         budget = min(cfg.get("max_posts_per_run", 2),
                      cfg.get("max_posts_per_day", 6) - state.posted_last_24h())
-        if horaires.mode(cfg) == "creneaux" and not force and not dry_run:
-            budget = min(budget, 1)          # un clip par créneau
+        if force or (horaires.mode(cfg) == "creneaux" and not dry_run):
+            budget = min(budget, 1)          # un clip par créneau ; « Lancer maintenant » = 1 clip
     if budget <= 0 or not candidates:
         log.info("Rien à publier (budget %d, %d candidat(s))", budget, len(candidates))
         return
 
     pub = cfg["publish"]
-    yt = tt = browser = None
+    yt = tt = ig = browser = None
     if not dry_run:
         try:
             needs_browser = any(pub[p].get("enabled") and pub[p].get("method") == "browser"
-                                for p in ("youtube", "tiktok"))
+                                for p in ("youtube", "tiktok")) or (pub.get("instagram") or {}).get("enabled")
             if needs_browser:
-                from browser_upload import BrowserSession, BrowserTikTok, BrowserYouTube
+                from browser_upload import BrowserInstagram, BrowserSession, BrowserTikTok, BrowserYouTube
                 browser = BrowserSession(pub.get("browser") or {}, resolve, resolve("screenshots"))
+            if (pub.get("instagram") or {}).get("enabled"):
+                ig = BrowserInstagram(browser)
             if pub["youtube"].get("enabled"):
                 yt = (BrowserYouTube(browser, pub["youtube"].get("privacy", "public"))
                       if pub["youtube"].get("method") == "browser" else YouTubeUploader(pub["youtube"]))
@@ -2623,13 +2768,13 @@ def run(cfg, dry_run=False, only=None, force=False):
                 browser.close()
             return
     try:
-        _process(cfg, state, candidates, budget, yt, tt, dry_run)
+        _process(cfg, state, candidates, budget, yt, tt, dry_run, ig)
     finally:
         if browser:
             browser.close()
 
 
-def _process(cfg, state, candidates, budget, yt, tt, dry_run):
+def _process(cfg, state, candidates, budget, yt, tt, dry_run, ig=None):
     pub = cfg["publish"]
 
     work_root = resolve(cfg.get("work_dir", "work"))
@@ -2675,6 +2820,10 @@ def _process(cfg, state, candidates, budget, yt, tt, dry_run):
                     log.info("Accroche : %s", hk)
             except Exception as e:
                 log.warning("Texte d'accroche ignoré : %s", e)
+            (work / "part.json").unlink(missing_ok=True)
+            if c.get("part"):
+                (work / "part.json").write_text(json.dumps(
+                    {"part": c["part"], "dur": min(media_duration(src), float(cfg["video"]["max_duration"]))}))
             progress("Montage de la vidéo", f"{c['channel']} — {c['title'][:60]}")
             final = render(src, work, cfg, subs, c)
             meta = build_meta(cfg, c)
@@ -2702,7 +2851,18 @@ def _process(cfg, state, candidates, budget, yt, tt, dry_run):
                 state.save(c, tiktok_id=tt_id)
                 inbox = pub["tiktok"].get("method") != "browser" and pub["tiktok"].get("mode", "inbox") != "direct"
                 links.append("TikTok : " + ("brouillon dans ta boîte" if inbox else "publié"))
-            if yt or tt:
+            if ig and not row.get("instagram_id"):
+                # Instagram est en plus : s'il échoue, le clip reste publié sur YouTube/TikTok
+                try:
+                    progress("Publication sur Instagram", meta["title"][:80])
+                    state.save(c, instagram_id=ig.upload(final, meta))
+                    links.append("Instagram : publié")
+                except Exception as e:
+                    log.warning("Instagram : échec (%s)", str(e)[:300])
+                    links.append("Instagram : ❌ " + str(e)[:120])
+                    notify(cfg, "❌ ClipBot : Instagram a échoué", f"{c['channel']} – {meta['title']}\n{str(e)[:300]}",
+                           4, ["warning"])
+            if yt or tt or ig:
                 time.sleep(random.uniform(20, 60))  # pause entre deux clips
             state.save(c, status="done", error=None)
             posted += 1
@@ -2749,6 +2909,8 @@ def main():
     ap.add_argument("--check-browser", action="store_true",
                     help="vérifie la connexion TikTok/YouTube du navigateur (captures dans screenshots/)")
     ap.add_argument("--tiktok-qr", action="store_true", help="connexion TikTok par QR code (depuis l'interface)")
+    ap.add_argument("--remote-login", choices=["instagram", "tiktok", "youtube"],
+                    help="navigateur à distance pour se connecter (depuis l'interface)")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
     from logging.handlers import RotatingFileHandler
@@ -2819,6 +2981,16 @@ def _main_body(args):
             work = resolve(cfg.get("work_dir", "work"))
             work.mkdir(parents=True, exist_ok=True)
             s.tiktok_qr_login(work / "tiktok_qr.png", work / "tiktok_login.json")
+        finally:
+            s.close()
+        return
+    if args.remote_login:
+        from browser_upload import BrowserSession
+        progress("Connexion " + args.remote_login.capitalize())
+        s = BrowserSession(cfg["publish"].get("browser") or {}, resolve, resolve("screenshots"))
+        try:
+            work = resolve(cfg.get("work_dir", "work"))
+            s.remote_login(args.remote_login, work / "remote.jpg", work / "remote.json", work / "remote_cmd")
         finally:
             s.close()
         return

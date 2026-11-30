@@ -25,6 +25,20 @@ DEFAULT_SELECTORS = {
         "confirm_texts": ["Publier maintenant", "Post now", "Publier", "Post"],
         "success_url_part": "/tiktokstudio/content",
     },
+    "instagram": {
+        "home_url": "https://www.instagram.com/",
+        "login_url": "https://www.instagram.com/accounts/login/",
+        # bouton « Créer » de la barre de gauche, puis « Publication » s'il y a un sous-menu
+        "create_labels": ["Nouvelle publication", "New post", "Créer", "Create"],
+        "create_sub_texts": ["Publication", "Post"],
+        "file_input": "div[role='dialog'] input[type=file], input[type=file][accept*='video']",
+        "next_texts": ["Suivant", "Next"],
+        "share_texts": ["Partager", "Share"],
+        "caption": "div[role='dialog'] div[contenteditable='true'][role='textbox'], div[aria-label*='légende'][contenteditable='true'], div[aria-label*='caption'][contenteditable='true']",
+        "ok_texts": ["OK"],
+        "success_texts": ["Votre reel a été partagé", "Votre publication a été partagée", "Your reel has been shared",
+                          "Your post has been shared", "Reel partagé", "Reel shared"],
+    },
     "youtube": {
         "upload_url": "https://www.youtube.com/upload",
         "file_input": "input[type=file]",
@@ -178,6 +192,94 @@ class BrowserSession:
             return False
         except Exception as e:
             self.screenshot(page, "tiktok-qr-erreur")
+            status("error", str(e)[:200])
+            raise
+        finally:
+            page.close()
+
+    LOGIN_CHECKS = {
+        "instagram": ("https://www.instagram.com", "sessionid"),
+        "tiktok": ("https://www.tiktok.com", "sessionid"),
+        "youtube": ("https://www.youtube.com", "SAPISID"),
+    }
+    LOGIN_URLS = {
+        "instagram": "https://www.instagram.com/accounts/login/",
+        "tiktok": "https://www.tiktok.com/login",
+        "youtube": "https://accounts.google.com/ServiceLogin?service=youtube",
+    }
+
+    def is_logged(self, site):
+        url, name = self.LOGIN_CHECKS[site]
+        return any(c["name"] == name and c.get("value") for c in self.ctx.cookies(url))
+
+    def remote_login(self, site, out_img, status_file, cmd_dir, max_wait=900):
+        """Navigateur à distance : la page de connexion est envoyée en image à l'interface web,
+        tes appuis et ce que tu tapes sur le téléphone sont rejoués ici. Rien de ce que tu tapes n'est
+        enregistré (ni journal, ni fichier gardé). S'arrête dès que le compte est connecté."""
+        import json as _json
+
+        def status(state, msg=""):
+            status_file.write_text(_json.dumps({"state": state, "msg": msg, "t": time.time()}, ensure_ascii=False))
+
+        cmd_dir.mkdir(parents=True, exist_ok=True)
+        for f in cmd_dir.glob("*.json"):
+            f.unlink(missing_ok=True)
+        if self.is_logged(site):
+            status("ok", "Déjà connecté ✅")
+            return True
+        page = self.ctx.new_page()
+        W, H = 420, 860                       # format téléphone : lisible sur ton écran
+        page.set_viewport_size({"width": W, "height": H})
+        try:
+            status("wait", "Ouverture de la page de connexion…")
+            page.goto(self.LOGIN_URLS[site], wait_until="domcontentloaded")
+            _pause(2, 3)
+            deadline = time.time() + max_wait
+            last = b""
+            while time.time() < deadline:
+                for f in sorted(cmd_dir.glob("*.json")):
+                    try:
+                        c = _json.loads(f.read_text())
+                    except (OSError, ValueError):
+                        c = {}
+                    f.unlink(missing_ok=True)
+                    a = c.get("a")
+                    try:
+                        if a == "click":
+                            page.mouse.click(float(c["x"]) * W, float(c["y"]) * H)
+                        elif a == "type":
+                            page.keyboard.type(str(c.get("text", ""))[:200], delay=random.randint(40, 90))
+                        elif a == "key" and c.get("k") in ("Enter", "Backspace", "Tab", "Escape"):
+                            page.keyboard.press(c["k"])
+                        elif a == "scroll":
+                            page.mouse.wheel(0, 400 if c.get("dir") == "down" else -400)
+                        elif a == "reload":
+                            page.goto(self.LOGIN_URLS[site], wait_until="domcontentloaded")
+                        elif a == "close":
+                            status("closed", "Fermé")
+                            return self.is_logged(site)
+                    except Exception as e:
+                        log.warning("Navigateur à distance : action %s impossible (%s)", a, str(e)[:120])
+                    _pause(0.3, 0.6)
+                if self.is_logged(site):
+                    _pause(2, 3)
+                    status("ok", "Connecté ✅ : ClipBot peut publier")
+                    log.info("%s : connexion réussie depuis le navigateur à distance", site)
+                    return True
+                try:
+                    img = page.screenshot(type="jpeg", quality=70)
+                    if img != last:
+                        tmp = out_img.with_suffix(".tmp")
+                        tmp.write_bytes(img)
+                        tmp.replace(out_img)
+                        last = img
+                    status("live", "Touche l'image pour cliquer, tape le texte en dessous")
+                except Exception:
+                    pass
+                time.sleep(0.8)
+            status("expired", "Temps écoulé : relance la connexion")
+            return False
+        except Exception as e:
             status("error", str(e)[:200])
             raise
         finally:
@@ -432,6 +534,125 @@ class BrowserYouTube:
             return vid
         except Exception:
             self.s.screenshot(page, "youtube-erreur")
+            raise
+        finally:
+            page.close()
+
+
+class BrowserInstagram:
+    """Publication d'un Reel sur instagram.com (ordinateur) : Créer → vidéo → Suivant → légende → Partager."""
+
+    def __init__(self, session):
+        self.s = session
+        self.sel = session.sel["instagram"]
+
+    def _click_text(self, page, texts, scope="", timeout=4_000):
+        for t in texts:
+            for loc in (page.locator(f"{scope} div[role='button']:text-is('{t}')"),
+                        page.locator(f"{scope} button:text-is('{t}')"),
+                        page.get_by_role("button", name=t, exact=True)):
+                try:
+                    el = loc.last if scope else loc.first
+                    if el.count() and el.is_visible():
+                        el.click(timeout=timeout)
+                        return t
+                except Exception:
+                    pass
+        return None
+
+    def _dismiss(self, page):
+        for t in ("Plus tard", "Pas maintenant", "Not now", "Not Now", "Annuler", "Cancel"):
+            try:
+                btn = page.get_by_role("button", name=t, exact=True).first
+                if btn.count() and btn.is_visible():
+                    btn.click(timeout=2_000)
+                    _pause(0.5, 1)
+            except Exception:
+                pass
+
+    def upload(self, path, meta):
+        if not self.s.is_logged("instagram"):
+            raise RuntimeError("Instagram : pas connecté (Réglages → Instagram → Se connecter)")
+        page = self.s.ctx.new_page()
+        try:
+            page.goto(self.sel["home_url"], wait_until="domcontentloaded")
+            _pause(3, 5)
+            self._dismiss(page)                         # « Activer les notifications ? » etc.
+            # 1) Créer
+            opened = False
+            for lab in self.sel["create_labels"]:
+                loc = page.locator(f"svg[aria-label='{lab}']").first
+                try:
+                    if loc.count() and loc.is_visible():
+                        loc.click(timeout=5_000)
+                        opened = True
+                        break
+                except Exception:
+                    pass
+            if not opened:
+                raise RuntimeError("Instagram : bouton « Créer » introuvable")
+            _pause(1, 2)
+            for t in self.sel["create_sub_texts"]:      # sous-menu « Publication / Reel / Live »
+                try:
+                    it = page.locator(f"a:has-text('{t}'), div[role='button']:has-text('{t}'), span:text-is('{t}')").first
+                    if it.count() and it.is_visible():
+                        it.click(timeout=3_000)
+                        _pause(1, 2)
+                        break
+                except Exception:
+                    pass
+            # 2) Vidéo
+            page.locator(self.sel["file_input"]).first.set_input_files(str(path))
+            log.info("Instagram : vidéo envoyée, préparation…")
+            _pause(3, 5)
+            self._click_text(page, self.sel["ok_texts"], "div[role='dialog']")  # « les vidéos sont des reels »
+            # 3) Recadrage : format d'origine (9:16), puis Suivant ×2 (recadrage → retouches → légende)
+            try:
+                crop = page.locator("svg[aria-label*='recadrage'], svg[aria-label*='Select crop'], "
+                                    "svg[aria-label*='crop']").first
+                if crop.count() and crop.is_visible():
+                    crop.click(timeout=3_000)
+                    _pause(0.5, 1)
+                    for t in ("Original", "D'origine", "9:16"):
+                        o = page.locator(f"div[role='dialog'] span:text-is('{t}')").first
+                        if o.count() and o.is_visible():
+                            o.click(timeout=3_000)
+                            break
+                    crop.click(timeout=3_000)
+            except Exception:
+                pass
+            for _ in range(2):
+                if not self._click_text(page, self.sel["next_texts"], "div[role='dialog']", 10_000):
+                    raise RuntimeError("Instagram : bouton « Suivant » introuvable")
+                _pause(2, 3)
+            # 4) Légende
+            cap = page.locator(self.sel["caption"]).first
+            cap.wait_for(state="visible", timeout=30_000)
+            cap.click()
+            for word in meta.get("instagram_caption", meta["tiktok_caption"]).split(" "):
+                page.keyboard.type(word, delay=random.randint(20, 60))
+                if word.startswith("#"):
+                    _pause(0.8, 1.3)
+                    page.keyboard.press("Escape")       # ferme la liste de suggestions de hashtags
+                page.keyboard.type(" ")
+            _pause(1, 2)
+            # 5) Partager, puis attendre la confirmation (l'envoi d'une vidéo peut prendre quelques minutes)
+            if not self._click_text(page, self.sel["share_texts"], "div[role='dialog']", 10_000):
+                raise RuntimeError("Instagram : bouton « Partager » introuvable")
+            deadline = time.time() + 600
+            while time.time() < deadline:
+                for t in self.sel["success_texts"]:
+                    try:
+                        if page.get_by_text(t).first.is_visible():
+                            log.info("Instagram : Reel partagé")
+                            return "navigateur"
+                    except Exception:
+                        pass
+                time.sleep(3)
+            shot = self.s.screenshot(page, "instagram-incertain")
+            raise RuntimeError(f"Instagram : partage non confirmé (capture : {shot})")
+        except Exception:
+            self.s.screenshot(page, "instagram-erreur")
             raise
         finally:
             page.close()

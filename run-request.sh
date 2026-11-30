@@ -9,6 +9,7 @@ case "$MODE" in
   dry)   ARGS=(--dry-run -v) ;;
   check) ARGS=(--check-browser) ;;
   tiktokqr) ARGS=(--tiktok-qr) ;;
+  remote:instagram|remote:tiktok|remote:youtube) ARGS=(--remote-login "${MODE#remote:}") ;;
   *)     ARGS=(--force) ;;   # bouton « Lancer maintenant »
 esac
 exec >>/opt/clipbot/logs/dernier_lancement.log 2>&1
