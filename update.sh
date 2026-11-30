@@ -19,7 +19,7 @@ if [ -d "$SRC/.git" ]; then
 fi
 
 echo "→ Copie des fichiers…"
-cp "$SRC"/{clipbot.py,analyse.py,web.py,browser_upload.py,run-request.sh,auth_youtube.py,auth_tiktok.py,requirements.txt,config.example.yaml,README.md} "$DIR"/
+cp "$SRC"/{clipbot.py,horaires.py,analyse.py,web.py,browser_upload.py,run-request.sh,auth_youtube.py,auth_tiktok.py,requirements.txt,config.example.yaml,README.md} "$DIR"/
 cp "$SRC"/systemd/*.service "$SRC"/systemd/*.timer "$SRC"/systemd/*.path /etc/systemd/system/
 mkdir -p "$DIR"/{assets/fonts,trigger,logs,screenshots,preview,work,secrets}
 
@@ -68,6 +68,8 @@ merge(c, ex)
 v = c.setdefault("video", {})
 if v.get("quality") == "haute" and not v.get("quality_choisie"):
     v["quality"] = "max"            # meilleure qualité par défaut (tant que tu n'as pas choisi toi-même)
+if not c.get("rythme_choisi"):
+    c.setdefault("schedule", {})["mode"] = "creneaux"   # 5 clips par jour aux bonnes heures
 if not v.get("layout_choisi"):
     v["layout"] = "camera"          # nouvelle présentation : caméra du streamer + jeu
 shutil.copy(p, p + ".avant-maj")

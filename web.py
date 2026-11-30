@@ -533,7 +533,20 @@ def home():
     active, nxt = timer_info()
     sch = cfg.get("schedule") or {}
     last_done = con.execute("SELECT MAX(updated) FROM clips WHERE status='done'").fetchone()[0]
-    if last_done and sch.get("interval_minutes"):
+    if sch.get("mode", "creneaux") == "creneaux":
+        import horaires
+        from datetime import timezone
+
+        def since(dt):
+            return con.execute("SELECT COUNT(*) FROM clips WHERE status='done' AND updated>=?",
+                               (dt.isoformat(),)).fetchone()[0]
+        lp = None
+        if last_done:
+            lp = datetime.fromisoformat(last_done)
+            lp = lp if lp.tzinfo else lp.replace(tzinfo=timezone.utc)
+        due, t = horaires.status(cfg, since, lp)
+        nxt = "au prochain passage (≤ 15 min)" if due else horaires.describe(t)
+    elif last_done and sch.get("interval_minutes"):
         from datetime import timedelta, timezone
         t = datetime.fromisoformat(last_done)
         t = (t if t.tzinfo else t.replace(tzinfo=timezone.utc)) + timedelta(minutes=int(sch["interval_minutes"]))
@@ -549,7 +562,7 @@ Si ça revient souvent : Cookies → Téléchargements YouTube.</div>
 <div class="card stat"><div class="n">{{s['24h']}} / {{cfg.get('max_posts_per_day',6)}}</div><div class="l">publiés sur 24 h</div></div>
 <div class="card stat"><div class="n">{{s.total}}</div><div class="l">publiés au total</div></div>
 <div class="card stat"><div class="n" style="color:{{'var(--ko)' if s.err else 'inherit'}}">{{s.err}}</div><div class="l">en erreur</div></div>
-<div class="card stat"><div class="n" style="font-size:16px;margin-top:8px">{{'⏸ en pause' if cfg.paused else ('🟢 actif' if active=='active' else '⚪ ' ~ active)}}</div><div class="l">automatique · prochain clip : {{nxt}} · actif {{(cfg.schedule or {}).start_hour or 0}}h-{{(cfg.schedule or {}).end_hour or 24}}h</div></div>
+<div class="card stat"><div class="n" style="font-size:16px;margin-top:8px">{{'⏸ en pause' if cfg.paused else ('🟢 actif' if active=='active' else '⚪ ' ~ active)}}</div><div class="l">automatique · prochain clip : {{nxt}}{% if (cfg.schedule or {}).mode == 'intervalle' %} · actif {{(cfg.schedule or {}).start_hour or 0}}h-{{(cfg.schedule or {}).end_hour or 24}}h{% endif %}</div></div>
 </div>
 <div class="card"><div class="row" style="flex:none">
 {% if running %}<div style="flex:1 1 100%">
@@ -1089,6 +1102,12 @@ def settings():
         sch["interval_minutes"] = max(15, min(num("interval", 60), 1440))
         sch["start_hour"] = max(0, min(num("start_hour", 11), 23))
         sch["end_hour"] = max(sch["start_hour"] + 1, min(num("end_hour", 22), 24))
+        import horaires
+        sch["mode"] = "intervalle" if f.get("sched_mode") == "intervalle" else "creneaux"
+        sl = sch.setdefault("slots", {})
+        for k in ("semaine", "weekend"):
+            sl[k] = horaires.parse_slots(f.get("slots_" + k)) or horaires.DEFAULT_SLOTS[k]
+        cfg["rythme_choisi"] = True
         cfg["rotation"] = "rotation" in f
         v["max_duration"] = num("max_duration", 59)
         v.setdefault("subtitles", {})["enabled"] = "subs" in f
@@ -1213,7 +1232,17 @@ def settings():
         flash("Réglages enregistrés ✅")
         return redirect(url_for("settings"))
     return page("""<h1>Réglages</h1><form method="post"><input type="hidden" name="csrf" value="{{csrf_token()}}">
-<div class="card"><h2 style="margin-top:0">Rythme</h2><div class="row">
+<div class="card"><h2 style="margin-top:0">Rythme</h2>
+{% set sch = cfg.schedule or {} %}
+<label>Quand publier</label><select name="sched_mode">
+<option value="creneaux" {{'selected' if sch.mode != 'intervalle'}}>Créneaux intelligents (aux heures où le public est là)</option>
+<option value="intervalle" {{'selected' if sch.mode == 'intervalle'}}>Toutes les X minutes (réglage ci-dessous)</option></select>
+<div class="row">
+<div><label>Créneaux en semaine</label><input name="slots_semaine" value="{{((sch.slots or {}).semaine or ['12:30','17:00','18:30','20:00','21:30'])|join(', ')}}"></div>
+<div><label>Créneaux le week-end</label><input name="slots_weekend" value="{{((sch.slots or {}).weekend or ['11:30','14:00','17:00','19:30','21:30'])|join(', ')}}"></div></div>
+<p class="mut" style="font-size:13px">Un clip par créneau (à ± 10 min près, pour ne pas faire « robot »). Un créneau raté (serveur éteint…) est rattrapé pendant 3 h, jamais deux clips à moins de 45 min.
+En mode créneaux, « 1 clip toutes les » et les heures d'activité ne servent pas.</p>
+<div class="row">
 <div><label>1 clip toutes les (minutes)</label><input type="number" name="interval" min="15" step="15" value="{{(cfg.schedule or {}).interval_minutes or 60}}"></div>
 <div><label>Actif de (heure)</label><input type="number" name="start_hour" min="0" max="23" value="{{(cfg.schedule or {}).start_hour if (cfg.schedule or {}).start_hour is not none else 11}}"></div>
 <div><label>à (heure)</label><input type="number" name="end_hour" min="1" max="24" value="{{(cfg.schedule or {}).end_hour or 22}}"></div></div>

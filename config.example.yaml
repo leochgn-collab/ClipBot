@@ -88,6 +88,14 @@ metadata:
     #shorts #gta #gtarp
   tiktok_caption: "{title} – 🎬 {channel} #gta #gtarp #clip"
   tags: [gta, gta rp, clip, shorts]
+  hashtags:                        # hashtags automatiques (remplacent ceux écrits plus haut)
+    auto: true
+    base: [gta6, gta]              # toujours mis, après le nom du streamer
+    from_trends: 2                 # + ceux qui font le plus de vues chez les clippers (page Tendances)
+    tiktok: [fyp, pourtoi]
+    youtube: [shorts]
+    max_tiktok: 6
+    max_youtube: 5
 
 publish:
   youtube:
@@ -129,6 +137,10 @@ ntfy:
 
 # Rythme : ClipBot vérifie toutes les 15 min et publie quand l'intervalle est écoulé
 schedule:
+  mode: creneaux                   # creneaux = 1 clip à chaque créneau ci-dessous ; intervalle = toutes les X min
+  slots:                           # heures de Paris (± 10 min chaque jour)
+    semaine: ["12:30", "17:00", "18:30", "20:00", "21:30"]
+    weekend: ["11:30", "14:00", "17:00", "19:30", "21:30"]
   interval_minutes: 60             # 1 clip toutes les 60 min (45 possible)
   start_hour: 11                   # heures d'activité (heure de Paris)
   end_hour: 22

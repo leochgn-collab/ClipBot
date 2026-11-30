@@ -32,6 +32,8 @@ import requests
 import yaml
 import yt_dlp
 
+import horaires
+
 log = logging.getLogger("clipbot")
 BASE = Path(__file__).resolve().parent
 # Deno écrit son cache ici (le service n'a le droit d'écrire que dans /opt/clipbot)
@@ -111,6 +113,10 @@ class State:
     def last_post_by_channel(self):
         return {r[0].lower(): r[1] for r in self.db.execute(
             "SELECT channel, MAX(updated) FROM clips WHERE status='done' GROUP BY channel") if r[0]}
+
+    def posted_since(self, since_utc):
+        return self.db.execute("SELECT COUNT(*) FROM clips WHERE status='done' AND updated>=?",
+                               (since_utc.isoformat(),)).fetchone()[0]
 
     def posted_last_24h(self):
         since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
@@ -623,6 +629,12 @@ def social_trends(cfg, cache=None):
                 words.setdefault(w, []).append(r)
         res["tables"]["Mots qui reviennent dans les titres"] = [x for x in table(
             {w: rs for w, rs in words.items() if len(rs) >= 3})][:15]
+        tags = {}
+        for r in rows:
+            for h in set(re.findall(r"#(\w{2,30})", r["title"].lower())):
+                tags.setdefault(h, []).append(r)
+        res["tables"]["Hashtags"] = [x for x in table(
+            {h: rs for h, rs in tags.items() if len(rs) >= 3})][:20]
         st = {}
         for r in rows:
             if r["streamer"]:
@@ -2096,6 +2108,62 @@ def _render(src, work, cfg, with_subs):
     return out
 
 
+def _hashtag(s):
+    import unicodedata
+    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+# mots du clip -> hashtag de sujet (on en garde un seul, le premier trouvé)
+TOPIC_TAGS = [
+    (r"\b(police|flic|keuf|condé|poursuite|menott|arrest)", "police"),
+    (r"\b(braqu|banque|casse|butin)", "braquage"),
+    (r"\b(course|drift|voiture|caisse|bagnole|moto)", "voiture"),
+    (r"\b(prison|taule|cellule)", "prison"),
+    (r"\b(mdr|ptdr|rire|rigol|dr[ôo]le|mort de rire)", "drole"),
+]
+GENERIC_TAGS = {"fyp", "foryou", "foryoupage", "pourtoi", "viral", "shorts", "short", "clip", "clips",
+                "tiktok", "youtube", "twitch", "fy", "xyzbca", "trend", "trending"}
+
+
+def auto_hashtags(cfg, c, platform):
+    """Hashtags du clip : streamer, jeu, ceux qui marchent chez les clippers (Tendances), le sujet, la plateforme."""
+    h = (cfg["metadata"].get("hashtags") or {})
+    me = _hashtag(streamer_name(c.get("channel", "")))
+    others = set()
+    for ch in (cfg.get("sources", {}).get("twitch", {}).get("channels") or []):
+        n = ch.get("login") if isinstance(ch, dict) else ch
+        others.add(_hashtag(streamer_name(str(n or ""))))
+    others.discard(me)
+    base = [_hashtag(t) for t in h.get("base", ["gta6", "gta"])]
+    plat = [_hashtag(t) for t in (h.get("tiktok", ["fyp", "pourtoi"]) if platform == "tiktok"
+                                  else h.get("youtube", ["shorts"]))]
+    trends = []
+    # ceux qui font plus de vues chez les clippers, sans nommer un autre streamer
+    for x in (load_trends(cfg).get("tables") or {}).get("Hashtags", []):
+        t = _hashtag(x["name"])
+        if (x.get("effect", 0) > 0.03 and x.get("n", 0) >= 3 and t not in GENERIC_TAGS
+                and t not in others and t != me and t not in base and len(t) <= 20):
+            trends.append(t)
+    trends = trends[: int(h.get("from_trends", 2))]
+    text = f"{c.get('title', '')} {c.get('quote', '')}".lower()
+    topic = [tag for pat, tag in TOPIC_TAGS if re.search(pat, text)][:1]
+    # priorité quand il faut couper : streamer, jeu, plateforme, sujet, tendances, autres tags du jeu
+    prio = [me] + base[:1] + plat + topic + trends + base[1:]
+    keep = set()
+    n = int(h.get("max_tiktok", 6) if platform == "tiktok" else h.get("max_youtube", 5))
+    for t in prio:
+        if t and len(keep) < n:
+            keep.add(t)
+    order = [me] + base + topic + trends + plat          # ordre d'affichage
+    seen, final = set(), []
+    for t in order:
+        if t in keep and t not in seen:
+            seen.add(t)
+            final.append("#" + t)
+    return final
+
+
 def build_meta(cfg, c):
     m = cfg["metadata"]
     raw = c["title"].strip()
@@ -2111,7 +2179,7 @@ def build_meta(cfg, c):
             q += " !"
         q = (q[:1].upper() + q[1:])[:70]
         raw = (m.get("title_spoken") or "« {quote} »").replace("{quote}", q)
-    fields = {"title": raw, "channel": c["channel"],
+    fields = {"title": raw, "channel": streamer_name(c["channel"]),
               "url": c["url"], "credit_url": c["credit_url"]}
 
     def fill(tpl):  # remplacement simple : pas de str.format sur un modèle modifiable
@@ -2122,8 +2190,27 @@ def build_meta(cfg, c):
     title = fill(m["title"]).replace("<", "").replace(">", "")
     desc = fill(m["description"])
     tiktok_caption = fill(m.get("tiktok_caption", "{title}"))
+    tags = list(m.get("tags", []))
+    if (m.get("hashtags") or {}).get("auto", True):
+        def put(text, hs):
+            if "{hashtags}" in text:
+                return text.replace("{hashtags}", hs)
+            # on enlève les hashtags écrits à la main (hors liens) et on met ceux du clip à la fin
+            lines = [re.sub(r"(?<![\w/])#\w+", "", ln).rstrip(" –-|") if "http" not in ln else ln
+                     for ln in text.split("\n")]
+            text = "\n".join(lines).rstrip()
+            return text + ("\n\n" if "\n" in text else " ") + hs
+        tt = auto_hashtags(cfg, c, "tiktok")
+        yt = auto_hashtags(cfg, c, "youtube")
+        tiktok_caption = put(tiktok_caption, " ".join(tt))
+        desc = put(desc, " ".join(yt))
+        tags = list(dict.fromkeys([t.lstrip("#") for t in yt if t != "#shorts"] + tags))
+        title = re.sub(r"(?<![\w/])#\w+", "", title).strip()
+    else:
+        tiktok_caption = tiktok_caption.replace("{hashtags}", "")
+        desc = desc.replace("{hashtags}", "")
     return {"title": title[:100], "description": desc[:4900],
-            "tags": m.get("tags", []), "tiktok_caption": tiktok_caption[:2200]}
+            "tags": tags, "tiktok_caption": tiktok_caption[:2200]}
 
 
 # --------------------------------------------------------------------------
@@ -2449,7 +2536,12 @@ def run(cfg, dry_run=False, only=None, force=False):
 
     if force:
         log.info("Lancement manuel : heures d'activité et intervalle ignorés.")
-    if not dry_run and not only and not force:
+    if not dry_run and not only and not force and horaires.mode(cfg) == "creneaux":
+        due, nxt = horaires.status(cfg, state.posted_since, state.last_post_time())
+        if not due:
+            log.info("Prochain clip %s (créneaux de publication).", horaires.describe(nxt))
+            return
+    elif not dry_run and not only and not force:
         sch = cfg.get("schedule") or {}
         # Heures d'activité (heure de Paris)
         try:
@@ -2503,6 +2595,8 @@ def run(cfg, dry_run=False, only=None, force=False):
         candidates = order_candidates(cfg, state, candidates, max_tries)
         budget = min(cfg.get("max_posts_per_run", 2),
                      cfg.get("max_posts_per_day", 6) - state.posted_last_24h())
+        if horaires.mode(cfg) == "creneaux" and not force and not dry_run:
+            budget = min(budget, 1)          # un clip par créneau
     if budget <= 0 or not candidates:
         log.info("Rien à publier (budget %d, %d candidat(s))", budget, len(candidates))
         return
