@@ -128,10 +128,12 @@ class BrowserSession:
         self.ctx.set_default_timeout(bcfg.get("timeout_s", 60) * 1000)
 
     def close(self):
-        try:
-            self.ctx.close()
-        finally:
-            self._pw.stop()
+        """Ferme le navigateur. S'il est déjà fermé (plantage de Chromium, arrêt demandé…), on ne plante pas."""
+        for step in (self.ctx.close, self._pw.stop):
+            try:
+                step()
+            except Exception as e:
+                log.info("Fermeture du navigateur : %s", str(e).splitlines()[0][:120])
 
     def tiktok_qr_login(self, out_png, status_file, max_wait=300):
         """Connexion TikTok par QR code, sans cookies :
