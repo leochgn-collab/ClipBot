@@ -22,7 +22,11 @@ DEFAULT_SELECTORS = {
         "caption": "div[contenteditable='true']",
         "post_button": "button[data-e2e='post_video_button']",
         # Boutons de confirmation possibles après « Publier » (FR / EN)
-        "confirm_texts": ["Publier maintenant", "Post now", "Publier", "Post"],
+        "confirm_texts": ["Publier maintenant", "Post now", "Publier quand même", "Post anyway",
+                          "Continuer", "Continue", "Publier", "Post"],
+        "success_texts": ["Vidéo publiée", "Ta vidéo a été publiée", "Votre vidéo a été publiée",
+                          "Your video has been published", "Video published", "Gérer tes publications",
+                          "Manage your posts", "Téléchargement de la vidéo en cours", "Your video is being uploaded"],
         "success_url_part": "/tiktokstudio/content",
     },
     "instagram": {
@@ -393,20 +397,33 @@ class BrowserTikTok:
                 self._dismiss_popups(page, hard=True)
                 post.click(force=True, timeout=10_000)
 
-            # Fenêtre de confirmation éventuelle (« Publier maintenant »…)
-            _pause(2, 3)
-            for text in self.sel["confirm_texts"]:
-                btn = page.locator(f"div[role='dialog'] button:has-text('{text}')")
-                if btn.count() and btn.first.is_visible():
-                    btn.first.click()
-                    break
-
-            try:
-                page.wait_for_url(f"**{self.sel['success_url_part']}**", timeout=90_000)
-            except Exception:
-                shot = self.s.screenshot(page, "tiktok-incertain")
-                raise RuntimeError(f"publication non confirmée (capture : {shot})")
-            return "navigateur"
+            # Après « Publier » : fenêtres de confirmation possibles (« Publier maintenant »,
+            # vérification du contenu « Publier quand même »…), puis la page « Contenu » ou un message de réussite.
+            deadline = time.time() + 180
+            while time.time() < deadline:
+                _pause(2, 3)
+                if self.sel["success_url_part"] in page.url:
+                    return "navigateur"
+                for t in self.sel["success_texts"]:
+                    try:
+                        if page.get_by_text(t).first.is_visible():
+                            return "navigateur"
+                    except Exception:
+                        pass
+                for text in self.sel["confirm_texts"]:
+                    try:
+                        btn = page.locator(f"div[role='dialog'] button:has-text('{text}')")
+                        if btn.count() and btn.first.is_visible():
+                            btn.first.click(timeout=5_000)
+                            log.info("TikTok : confirmation « %s »", text)
+                            break
+                    except Exception:
+                        pass
+            # Pas de confirmation claire : la vidéo est peut-être quand même en ligne.
+            # On ne réessaie PAS tout seul (risque de doublon) : à vérifier sur le profil.
+            shot = self.s.screenshot(page, "tiktok-incertain")
+            log.warning("TikTok : publication non confirmée, à vérifier sur ton profil (capture : %s)", shot)
+            return "a-verifier"
         except Exception:
             self.s.screenshot(page, "tiktok-erreur")
             raise

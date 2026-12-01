@@ -2861,7 +2861,8 @@ def _process(cfg, state, candidates, budget, yt, tt, dry_run, ig=None):
                 tt_id = row.get("tiktok_id") or tt.upload(final, meta)
                 state.save(c, tiktok_id=tt_id)
                 inbox = pub["tiktok"].get("method") != "browser" and pub["tiktok"].get("mode", "inbox") != "direct"
-                links.append("TikTok : " + ("brouillon dans ta boîte" if inbox else "publié"))
+                links.append("TikTok : " + ("⚠️ pas de confirmation, vérifie sur ton profil" if tt_id == "a-verifier"
+                                            else "brouillon dans ta boîte" if inbox else "publié"))
             if ig and not row.get("instagram_id"):
                 # Instagram est en plus : s'il échoue, le clip reste publié sur YouTube/TikTok
                 try:
