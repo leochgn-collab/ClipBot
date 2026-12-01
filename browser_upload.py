@@ -43,7 +43,7 @@ DEFAULT_SELECTORS = {
         "upload_url": "https://www.youtube.com/upload",
         "file_input": "input[type=file]",
         "title": "#title-textarea #textbox",
-        "description": "#description-textarea #textbox",
+        "description": "#description-textarea #textbox, #description-container #textbox",
         "not_for_kids": "tp-yt-paper-radio-button[name='VIDEO_MADE_FOR_KIDS_NOT_MFK']",
         "next_button": "#next-button",
         "visibility": {"public": "tp-yt-paper-radio-button[name='PUBLIC']",
@@ -420,22 +420,35 @@ class BrowserYouTube:
         self.sel = session.sel["youtube"]
         self.privacy = privacy
 
-    def _fill(self, page, selector, text):
+    def _focus(self, page, selector):
+        """Met le curseur dans le champ. Pas de touche Échap : dans la fenêtre d'import, Échap propose
+        de fermer l'import et bloquait tout le reste."""
         box = page.locator(selector).first
-        box.wait_for(state="visible")
+        box.wait_for(state="visible", timeout=30_000)
         try:
-            box.click(timeout=15_000)
+            box.click(timeout=8_000)
+            return
         except Exception:
-            # une fenêtre YouTube (astuce, vérification…) passe devant : on la ferme et on force
-            for _ in range(2):
-                page.keyboard.press("Escape")
-                time.sleep(0.5)
-            try:
-                box.scroll_into_view_if_needed(timeout=5_000)
-                box.click(timeout=10_000)
-            except Exception:
-                box.click(force=True, timeout=10_000)
-                box.evaluate("el => el.focus()")
+            pass
+        try:
+            box.scroll_into_view_if_needed(timeout=5_000)
+            box.click(timeout=5_000)
+            return
+        except Exception:
+            pass
+        # une bulle d'aide passe devant : on place le curseur directement
+        box.evaluate("el => { el.scrollIntoView({block: 'center'}); el.focus(); "
+                     "const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); "
+                     "const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }")
+
+    def _fill(self, page, selector, text, required=True):
+        try:
+            self._focus(page, selector)
+        except Exception as e:
+            if required:
+                raise
+            log.warning("YouTube : champ %s inaccessible (%s), on continue sans", selector, str(e)[:120])
+            return
         page.keyboard.press("Control+A")
         page.keyboard.press("Delete")
         # insert_text : fiable avec les emojis et les accents (type() perdait des lignes)
@@ -501,7 +514,8 @@ class BrowserYouTube:
             page.locator(self.sel["title"]).first.wait_for(state="visible", timeout=120_000)
 
             self._fill(page, self.sel["title"], meta["title"])
-            self._fill(page, self.sel["description"], meta["description"])
+            # la description n'est pas indispensable : si le champ résiste, on publie quand même
+            self._fill(page, self.sel["description"], meta["description"], required=False)
             page.locator(self.sel["not_for_kids"]).first.click()
             _pause()
 
