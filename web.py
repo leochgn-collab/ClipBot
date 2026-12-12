@@ -237,7 +237,13 @@ def model_info(cfg):
         n, need = m.get("n_pos", 0), clipbot.MODEL_MIN_EXAMPLES
         if n < need:
             return f"Apprentissage en cours : {n}/{need} passages clippés vus (au volume sonore pour l'instant)."
-        return f"Modèle appris actif : {n} passages clippés sur {m.get('n_lives', 0)} live(s), mis à jour le {m.get('date', '')[:10]}."
+        txt = f"Modèle appris : {n} passages clippés sur {m.get('n_lives', 0)} live(s), mis à jour le {m.get('date', '')[:10]}."
+        q = m.get("quality")
+        if q:
+            txt += (f" Vérifié sur tes lives : {round(100 * q['modele'])} % des extraits qu'il choisit sont des moments "
+                    f"repris par les clippers, contre {round(100 * q['volume'])} % avec le volume seul")
+            txt += " → modèle utilisé." if q["modele"] >= q["volume"] - 0.02 else " → volume utilisé pour l'instant."
+        return txt
     except Exception:
         return "Apprentissage : état illisible."
 
@@ -1361,7 +1367,7 @@ def settings():
 <div class="row">
 <div><label>Créneaux en semaine</label><input name="slots_semaine" value="{{((sch.slots or {}).semaine or ['12:30','17:00','18:30','20:00','21:30'])|join(', ')}}"></div>
 <div><label>Créneaux le week-end</label><input name="slots_weekend" value="{{((sch.slots or {}).weekend or ['11:30','14:00','17:00','19:30','21:30'])|join(', ')}}"></div></div>
-<p class="mut" style="font-size:13px">Un clip par créneau (à ± 10 min près, pour ne pas faire « robot »). Un créneau raté (serveur éteint…) est rattrapé pendant 3 h, jamais deux clips à moins de 45 min.
+<p class="mut" style="font-size:13px">Un clip par créneau (à ± 10 min près, pour ne pas faire « robot »). Le montage commence 20 min avant : le clip sort à l'heure. Un créneau raté (serveur éteint…) est rattrapé pendant 3 h, jamais deux clips à moins de 45 min.
 En mode créneaux, « 1 clip toutes les » et les heures d'activité ne servent pas.</p>
 <div class="row">
 <div><label>1 clip toutes les (minutes)</label><input type="number" name="interval" min="15" step="15" value="{{(cfg.schedule or {}).interval_minutes or 60}}"></div>

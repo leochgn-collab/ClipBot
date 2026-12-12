@@ -239,22 +239,125 @@ def per_second(levels, F):
     return np.stack([_z(X[:, j]) for j in range(X.shape[1])], 1)
 
 
-def window_feats(P, start, length):
+# Version 2 : en plus du son (8 colonnes), deux signaux du public par seconde : le chat qui s'emballe
+# et les « moments les plus revus » YouTube (0 si on ne les a pas). Le modèle apprend lui-même
+# combien ils comptent, à partir des passages repris par les clippers.
+AUDIO_COLS = len(NAMES)
+PUBLIC_NAMES = ["chat", "revisionnages"]
+FEAT_VERSION = 2
+
+
+def with_public(P, chat=None, replay=None):
+    """Ajoute au tableau par seconde les colonnes « chat » et « revisionnages » (0..1)."""
+    n = len(P)
+    cols = []
+    for sig in (chat, replay):
+        c = np.zeros(n)
+        if sig is not None:
+            m = min(n, len(sig))
+            c[:m] = np.asarray(sig[:m], np.float64)
+        cols.append(c)
+    return np.column_stack([P[:, :AUDIO_COLS]] + cols) if n else np.zeros((0, AUDIO_COLS + 2))
+
+
+def feat_names(version=FEAT_VERSION):
+    if version < 2:
+        return [f"{n} (moy.)" for n in NAMES] + [f"{n} (max)" for n in NAMES]
+    return ([f"{n} (moy.)" for n in NAMES + PUBLIC_NAMES] + [f"{n} (max)" for n in NAMES]
+            + ["montée du volume", "montée vs 5 min", "pic de volume (3 s)", "pic de changements (3 s)",
+               "réaction juste après", "pic du chat", "pic des revisionnages"])
+
+
+def window_feats(P, start, length, version=FEAT_VERSION):
+    if version < 2:
+        w = P[start:start + length, :AUDIO_COLS]
+        return np.concatenate([w.mean(0), np.percentile(w, 90, axis=0)])
     w = P[start:start + length]
-    return np.concatenate([w.mean(0), np.percentile(w, 90, axis=0)])
+    if P.shape[1] < AUDIO_COLS + 2:                      # pas de colonnes public : zéros
+        w = np.column_stack([w[:, :AUDIO_COLS], np.zeros((len(w), 2))])
+    a = w[:, :AUDIO_COLS]
+    before = P[max(0, start - 60):start, :2]
+    rise = a[:, :2].mean(0) - (before.mean(0) if len(before) else 0)      # ça monte par rapport à juste avant
+    k = min(3, len(a))
+    roll = np.convolve(a[:, 0], np.ones(k) / k, mode="valid")
+    roll_c = np.convolve(a[:, 3], np.ones(k) / k, mode="valid")
+    after = P[start + length:start + length + 10, 0]
+    return np.concatenate([w.mean(0), np.percentile(a, 90, axis=0), rise,
+                           [roll.max() if len(roll) else 0, roll_c.max() if len(roll_c) else 0,
+                            after.mean() if len(after) else 0, w[:, AUDIO_COLS].max(), w[:, AUDIO_COLS + 1].max()]])
 
 
-def training_rows(P, positives, length, step=5):
+def training_rows(P, positives, length, step=5, version=FEAT_VERSION):
     """Exemples d'apprentissage d'un live : fenêtres qui recouvrent un passage clippé (1)
     et fenêtres loin de tout passage clippé (0)."""
     X, y = [], []
     for s in range(0, len(P) - length, step):
         over = max((min(s + length, b) - max(s, a) for a, b in positives), default=-999)
         if over >= min(10, length // 2):
-            X.append(window_feats(P, s, length)); y.append(1)
+            X.append(window_feats(P, s, length, version)); y.append(1)
         elif over < -60:
-            X.append(window_feats(P, s, length)); y.append(0)
+            X.append(window_feats(P, s, length, version)); y.append(0)
     return np.array(X), np.array(y)
+
+
+def _topk_hits(sc, starts, positives, length, k, gap=120):
+    """Parmi les k meilleures fenêtres (espacées), combien tombent sur un passage clippé."""
+    picks = []
+    for j in np.argsort(-np.asarray(sc)):
+        if all(abs(starts[j] - p) >= gap for p in picks):
+            picks.append(starts[j])
+            if len(picks) == k:
+                break
+    return sum(any(min(p + length, b) - max(p, a) >= min(10, length // 2) for a, b in positives) for p in picks), len(picks)
+
+
+def cross_check(lives, length, l2s=(0.3, 1.0, 3.0, 10.0), max_folds=8):
+    """Validation « live mis de côté » sur TES lives : on apprend sur les autres, on teste sur celui-là.
+    Compare le modèle au repérage par le volume seul, et choisit le bon réglage.
+    lives : [(P, positives), ...]. Retourne un résumé (précision du modèle, du volume, réglage choisi)."""
+    lives = [(P, pos) for P, pos in lives if len(P) > length + 60 and pos]
+    if len(lives) < 3:
+        return None
+    rows = [training_rows(P, pos, length) for P, pos in lives]
+    folds = [list(range(i, len(lives), max_folds)) for i in range(min(max_folds, len(lives)))]
+    res = {}
+    vol_hit = vol_n = 0
+    for i, (P, pos) in enumerate(lives):         # volume seul : moyenne du « volume vs 5 min »
+        starts = list(range(0, len(P) - length, 5))
+        sc = [P[s:s + length, 1].mean() for s in starts]
+        h, n = _topk_hits(sc, starts, pos, length, min(6, len(pos)))
+        vol_hit += h; vol_n += n
+    for l2 in l2s:
+        hit = tot = 0
+        for fold in folds:
+            tr = [i for i in range(len(lives)) if i not in fold and len(rows[i][0])]
+            if not tr:
+                continue
+            Xtr = np.vstack([rows[i][0] for i in tr]); ytr = np.concatenate([rows[i][1] for i in tr])
+            if ytr.sum() < 3:
+                continue
+            m = train(*_subsample(Xtr, ytr), l2=l2, iters=400)
+            for i in fold:
+                P, pos = lives[i]
+                starts, sc = scores(m, P, length)
+                h, n = _topk_hits(sc, starts, pos, length, min(6, len(pos)))
+                hit += h; tot += n
+        if tot:
+            res[l2] = hit / tot
+    if not res:
+        return None
+    best = max(res, key=res.get)
+    return {"modele": round(res[best], 3), "volume": round(vol_hit / max(vol_n, 1), 3), "l2": best,
+            "lives": len(lives)}
+
+
+def _subsample(X, y, max_neg=25000, seed=0):
+    """Garde tous les exemples positifs et au plus max_neg négatifs (entraînement rapide)."""
+    neg = np.where(y == 0)[0]
+    if len(neg) <= max_neg:
+        return X, y
+    keep = np.concatenate([np.where(y == 1)[0], np.random.default_rng(seed).choice(neg, max_neg, replace=False)])
+    return X[keep], y[keep]
 
 
 def train(X, y, l2=1.0, iters=800, lr=0.1):
@@ -268,14 +371,16 @@ def train(X, y, l2=1.0, iters=800, lr=0.1):
         g = (p - y) * sw
         w -= lr * (Z.T @ g / len(y) + l2 * w / len(y))
         b -= lr * g.mean()
-    return {"mu": mu.tolist(), "sd": sd.tolist(), "w": w.tolist(), "b": float(b)}
+    return {"mu": mu.tolist(), "sd": sd.tolist(), "w": w.tolist(), "b": float(b),
+            "version": 1 if Z.shape[1] == 2 * AUDIO_COLS else FEAT_VERSION}
 
 
 def scores(model, P, length, step=5):
     starts = list(range(0, max(0, len(P) - length), step))
     if not starts:
         return [], np.zeros(0)
-    X = np.array([window_feats(P, s, length) for s in starts])
+    ver = int(model.get("version", 1))
+    X = np.array([window_feats(P, s, length, ver) for s in starts])
     z = (X - np.asarray(model["mu"])) / np.asarray(model["sd"])
     return starts, 1 / (1 + np.exp(-(z @ np.asarray(model["w"]) + model["b"])))
 
@@ -292,9 +397,11 @@ def voice_curve(F):
 def excitement(P, model=None):
     """Intensité seconde par seconde : selon le modèle appris (poids des moyennes), sinon le volume."""
     if model is not None and len(P):
-        k = P.shape[1]
+        # poids des moyennes par seconde (son, et chat/revisionnages pour un modèle version 2)
+        k = AUDIO_COLS + (2 if int(model.get("version", 1)) >= 2 else 0)
+        Q = P[:, :k] if P.shape[1] >= k else np.column_stack([P[:, :AUDIO_COLS], np.zeros((len(P), 2))])
         w = np.asarray(model["w"][:k]) / np.asarray(model["sd"][:k])
-        e = (P - np.asarray(model["mu"][:k])) @ w
+        e = (Q - np.asarray(model["mu"][:k])) @ w
     else:
         e = P[:, 1] if len(P) else np.zeros(0)     # volume par rapport aux 5 dernières minutes
     return np.convolve(e, np.ones(5) / 5, mode="same")

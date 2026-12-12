@@ -18,6 +18,7 @@ DEFAULT_SLOTS = {
 JITTER_MIN = 10          # ± 10 min chaque jour, pour ne pas publier pile à la même minute (moins « robot »)
 CATCH_UP_HOURS = 3       # un créneau raté depuis plus de 3 h n'est pas rattrapé
 MIN_GAP_MIN = 45         # jamais deux clips à moins de 45 min
+PREP_MIN = 20            # on commence à préparer (montage) 20 min avant : le clip sort pile à l'heure
 
 
 def mode(cfg):
@@ -59,11 +60,15 @@ def status(cfg, posted_since, last_post, now=None):
     now = now or datetime.now(TZ)
     today = slots_for(cfg, now.date())
     # créneaux passés depuis moins de 3 h : chacun doit avoir eu son clip (les plus vieux sont abandonnés)
-    window = [s for s in today if s <= now and now - s <= timedelta(hours=CATCH_UP_HOURS)]
+    # + le créneau qui arrive dans moins de 20 min : on prépare le clip maintenant, il partira à l'heure
+    window = [s for s in today if s <= now + timedelta(minutes=PREP_MIN)
+              and now - s <= timedelta(hours=CATCH_UP_HOURS)]
     if window and posted_since(window[0].astimezone(timezone.utc)) < len(window):
         if last_post and now - last_post < timedelta(minutes=MIN_GAP_MIN):
             return False, last_post.astimezone(TZ) + timedelta(minutes=MIN_GAP_MIN)
-        return True, now
+        # heure de publication : le créneau à remplir (pas avant), au plus tôt maintenant
+        todo = window[posted_since(window[0].astimezone(timezone.utc))]
+        return True, max(now, todo)
     nxt = next((s for s in today if s > now), None)
     if nxt is None:
         for d in range(1, 8):

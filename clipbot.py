@@ -284,6 +284,10 @@ def twitch_candidates(cfg, state=None, scan_vods=True):
                 "credit_url": f"https://twitch.tv/{login}",
                 "start": None, "end": None, "rank": round(2 + min(1.0, math.log10(cl["view_count"] + 1) / 5), 3),
             })
+    try:
+        retrain_model(cfg, max_d)
+    except Exception as e:
+        log.warning("Réentraînement des moments forts impossible : %s", e)
     log.info("Twitch : %d clip(s) candidat(s)", len(out))
     return out
 
@@ -680,43 +684,92 @@ def load_model(cfg):
     if not f.exists():
         return None
     m = json.loads(f.read_text())
-    return m if m.get("n_pos", 0) >= MODEL_MIN_EXAMPLES else None
+    if m.get("n_pos", 0) < MODEL_MIN_EXAMPLES:
+        return None
+    q = m.get("quality")
+    if q and q["modele"] < q["volume"] - 0.02:
+        # vérifié sur tes propres lives : le volume seul fait mieux pour l'instant
+        log.info("Moments forts : le modèle (%d %%) fait moins bien que le volume seul (%d %%) sur tes lives : "
+                 "volume utilisé", 100 * q["modele"], 100 * q["volume"])
+        return None
+    return m
+
+
+_train_dirty = {"v": False}
 
 
 def update_training(cfg, vid, P, positives, length):
-    """Range les exemples de ce live (passages clippés = moments forts) et réentraîne le modèle si besoin."""
+    """Range les exemples de ce live (passages clippés = moments forts). Le modèle est réentraîné une fois
+    à la fin de l'analyse (retrain_model), pas à chaque live."""
     import numpy as np
     import analyse
     cache = resolve(cfg.get("work_dir", "work")) / "vodcache"
     f = cache / f"{vid}.train.npz"
     pos = sorted({(int(a), int(b)) for a, b in positives})
+    if not pos or not len(P):
+        return
     if f.exists():
-        old = np.load(f)
-        if sorted(map(tuple, old["pos"].tolist())) == pos:
-            return
-    if not pos:
+        try:
+            old = np.load(f)
+            if (int(old["version"]) if "version" in old else 1) == analyse.FEAT_VERSION \
+                    and sorted(map(tuple, old["pos"].tolist())) == pos and old["P"].shape == P.shape:
+                return
+        except Exception:
+            pass
+    # on garde le tableau par seconde (pas les exemples) : le modèle pourra évoluer sans tout réanalyser
+    np.savez(f, P=P.astype(np.float16), pos=np.array(pos), length=length, version=analyse.FEAT_VERSION)
+    _train_dirty["v"] = True
+
+
+def retrain_model(cfg, length):
+    """Réentraîne le modèle des moments forts sur tous tes lives, avec vérification « live mis de côté » :
+    on garde la trace de ce que le modèle vaut vraiment face au volume seul."""
+    if not _train_dirty["v"]:
         return
-    X, y = analyse.training_rows(P, pos, length)
-    if not len(X):
+    _train_dirty["v"] = False
+    import numpy as np
+    import analyse
+    cache = resolve(cfg.get("work_dir", "work")) / "vodcache"
+    lives = []
+    files = sorted(cache.glob("*.train.npz"), key=lambda g: g.stat().st_mtime)[-60:]   # les 60 derniers lives
+    for g in files:
+        try:
+            d = np.load(g)
+            if "P" in d and int(d["version"]) == analyse.FEAT_VERSION:
+                lives.append((d["P"].astype(np.float64), [tuple(x) for x in d["pos"].tolist()]))
+        except Exception as e:
+            log.debug("Exemples illisibles %s : %s", g.name, e)
+    n_pos = sum(len(p) for _, p in lives)
+    old = model_file(cfg)
+    if n_pos < MODEL_MIN_EXAMPLES and old.exists():
+        log.info("Moments forts : %d/%d passages pour le nouveau modèle (l'ancien reste utilisé)",
+                 n_pos, MODEL_MIN_EXAMPLES)
         return
-    np.savez(f, X=X.astype(np.float32), y=y.astype(np.int8), pos=np.array(pos))
-    Xs, ys, n_pos, n_lives = [], [], 0, 0
-    for g in cache.glob("*.train.npz"):
-        d = np.load(g)
-        Xs.append(d["X"]); ys.append(d["y"]); n_pos += len(d["pos"]); n_lives += 1
-    model = analyse.train(np.vstack(Xs), np.concatenate(ys))
-    model.update(n_pos=n_pos, n_lives=n_lives, date=datetime.now(timezone.utc).isoformat(timespec="minutes"),
-                 names=[f"{n} (moy.)" for n in analyse.NAMES] + [f"{n} (max)" for n in analyse.NAMES])
-    model_file(cfg).write_text(json.dumps(model))
-    log.info("Moments forts : modèle réentraîné (%d passages clippés, %d live(s))%s", n_pos, n_lives,
-             "" if n_pos >= MODEL_MIN_EXAMPLES else f" — utilisé à partir de {MODEL_MIN_EXAMPLES}")
+    if not lives:
+        return
+    t0 = time.time()
+    q = analyse.cross_check(lives, length)
+    rows = [analyse.training_rows(P, pos, length) for P, pos in lives]
+    X = np.vstack([r[0] for r in rows if len(r[0])]); y = np.concatenate([r[1] for r in rows if len(r[0])])
+    model = analyse.train(*analyse._subsample(X, y), l2=(q or {}).get("l2", 1.0))
+    model.update(version=analyse.FEAT_VERSION, n_pos=n_pos, n_lives=len(lives), quality=q,
+                 date=datetime.now(timezone.utc).isoformat(timespec="minutes"),
+                 names=analyse.feat_names())
+    old.write_text(json.dumps(model))
+    if q:
+        log.info("Moments forts : modèle réentraîné en %ds (%d passages, %d lives). Vérifié sur tes lives : "
+                 "%d %% des extraits choisis sont des moments repris par les clippers (volume seul : %d %%)",
+                 time.time() - t0, n_pos, len(lives), 100 * q["modele"], 100 * q["volume"])
+    else:
+        log.info("Moments forts : modèle réentraîné (%d passages, %d lives)%s", n_pos, len(lives),
+                 "" if n_pos >= MODEL_MIN_EXAMPLES else f" — utilisé à partir de {MODEL_MIN_EXAMPLES}")
 
 
 def pick_with_model(model, P, length, count, blocked=(), min_gap=120, boosts=(), min_score=0.5, chat=None):
     import analyse
     starts, sc = analyse.scores(model, P, length)
     sc = sc.copy()
-    if chat is not None:              # le chat s'emballe : bonus jusqu'à +0,4
+    if chat is not None and int(model.get("version", 1)) < 2:   # (v2 : le chat est déjà dans le modèle)
         for k, s0 in enumerate(starts):
             sc[k] += 0.4 * float(chat[s0:s0 + length].mean()) if s0 < len(chat) else 0
     for k, s in enumerate(starts):
@@ -1030,8 +1083,22 @@ def vod_candidates(cfg, login, vods, clips, state, moments, model, scan=True, ow
             s0, e0 = analyse.snap(offset, end, v["feats"], min(10, end - offset), length, vc)
             clipper_added.append(add(s0, e0, max(int(views), 1), 3 + min(0.7, math.log10(int(views) + 1) / 10) + min(0.29, 0.1 * (n - 1))))
             blocked.append((offset, end))
-        # Exemples pour l'apprentissage : passages repris par les clippers et par les viewers
         P = analyse.per_second(v["levels"], v["feats"])
+        # Signaux du public, seconde par seconde : chat qui s'emballe, « moments les plus revus » YouTube
+        chat_only = replay = None
+        if vcfg.get("chat", True) and len(P):
+            try:
+                act = vod_chat(cfg, vid, v["url"], scan)
+                if act is not None:
+                    chat_only = analyse.chat_bonus(act, len(P))
+            except Exception as e:
+                log.warning("Chat de %s ignoré : %s", vid, e)
+        if v.get("heatmap") and len(P):
+            replay = analyse.heatmap_bonus(v["heatmap"], len(P))
+        P = analyse.with_public(P, chat_only, replay)
+        chat = chat_only if replay is None else (replay if chat_only is None
+                                                 else 1 - (1 - chat_only) * (1 - replay))  # chat OU revisionnages
+        # Exemples pour l'apprentissage : passages repris par les clippers et par les viewers
         positives = [(o, o + max(d, 10)) for o, d, _ in moments.get(vid, [])]
         positives += [(cl["vod_offset"], cl["vod_offset"] + int(cl["duration"]))
                       for cl in clips if cl.get("video_id") == vid and cl.get("vod_offset") is not None]
@@ -1042,24 +1109,13 @@ def vod_candidates(cfg, login, vods, clips, state, moments, model, scan=True, ow
                 log.warning("Apprentissage ignoré pour %s : %s", vid, e)
         # 2) Moments forts : modèle appris si assez d'exemples, sinon pics de son
         count, gap = int(vcfg.get("highlights_per_vod", 6)), int(vcfg.get("min_gap_seconds", 120))
-        chat = None
-        if vcfg.get("chat", True) and len(P):
-            try:
-                act = vod_chat(cfg, vid, v["url"], scan)
-                if act is not None:
-                    chat = analyse.chat_bonus(act, len(P))
-            except Exception as e:
-                log.warning("Chat de %s ignoré : %s", vid, e)
-        if v.get("heatmap") and len(P):
-            replay = analyse.heatmap_bonus(v["heatmap"], len(P))
-            chat = replay if chat is None else 1 - (1 - chat) * (1 - replay)   # public : chat OU revisionnages
         if model and len(P):
             picks = pick_with_model(model, P, hl_len, count, blocked, gap, boosts, chat=chat)
         else:
             picks = pick_highlights(v["levels"], hl_len, count, blocked, gap, boosts, chat=chat)
         # 3) Découpage intelligent : le cœur de l'action + un peu de contexte, coupé dans un silence
         ex = analyse.excitement(P, model) if len(P) else None
-        if ex is not None and chat is not None:
+        if ex is not None and chat is not None and int((model or {}).get("version", 1)) < 2:
             ex = ex + 2 * (ex.std() + 1e-6) * chat[:len(ex)] if len(chat) >= len(ex) else ex
         def try_series(c1):
             """Série : si l'action continue juste après (aussi fort), partie 2 qui démarre pile où la partie 1
@@ -2695,6 +2751,7 @@ def run(cfg, dry_run=False, only=None, force=False):
         if not due:
             log.info("Prochain clip %s (créneaux de publication).", horaires.describe(nxt))
             return
+        _publish_at["t"] = nxt          # préparé en avance : publication pile à l'heure du créneau
     elif not dry_run and not only and not force:
         sch = cfg.get("schedule") or {}
         # Heures d'activité (heure de Paris)
@@ -2785,6 +2842,23 @@ def run(cfg, dry_run=False, only=None, force=False):
             browser.close()
 
 
+_publish_at = {"t": None}
+
+
+def wait_for_slot():
+    """Clip prêt avant l'heure de son créneau : on attend l'heure pile avant de publier."""
+    t = _publish_at["t"]
+    _publish_at["t"] = None
+    if not t:
+        return
+    left = (t - datetime.now(horaires.TZ)).total_seconds()
+    if left > 5:
+        left = min(left, (horaires.PREP_MIN + 5) * 60)
+        log.info("Clip prêt : publication à %s (créneau)", t.strftime("%H:%M"))
+        progress("Clip prêt, en attente du créneau", "publication à " + t.strftime("%H:%M"))
+        time.sleep(left)
+
+
 def _process(cfg, state, candidates, budget, yt, tt, dry_run, ig=None):
     pub = cfg["publish"]
 
@@ -2851,6 +2925,7 @@ def _process(cfg, state, candidates, budget, yt, tt, dry_run, ig=None):
             state.save(c)
             row = state.get(c["source_id"]) or {}
             links = []
+            wait_for_slot()
             if yt:
                 progress("Publication sur YouTube", meta["title"][:80])
                 yt_id = row.get("youtube_id") or yt.upload(final, meta)
