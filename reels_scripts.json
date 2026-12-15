@@ -80,7 +80,8 @@
     "TES FICHIERS",
     "à ta place"
    ],
-   "voice": "Arrête de copier-coller les réponses de Claude. Il peut créer tes fichiers directement."
+   "voice": "Arrête de copier-coller les réponses de Claude. Il peut créer tes fichiers directement.",
+   "pose": "montre"
   },
   "steps": [
    {
@@ -132,7 +133,8 @@
    "productivite",
    "excel"
   ],
-  "genre": "Ce que Claude sait faire"
+  "genre": "Ce que Claude sait faire",
+  "decor": "bureau"
  },
  {
   "id": "claude-code",
@@ -142,7 +144,8 @@
     "CODER",
     "à ta place"
    ],
-   "voice": "Claude peut coder à ta place, directement dans ton terminal. Ça s'appelle Claude Code."
+   "voice": "Claude peut coder à ta place, directement dans ton terminal. Ça s'appelle Claude Code.",
+   "pose": "reflechit"
   },
   "steps": [
    {
@@ -210,7 +213,8 @@
    "dev",
    "code"
   ],
-  "genre": "Outils pour coder"
+  "genre": "Outils pour coder",
+  "decor": "gaming"
  },
  {
   "id": "claude-chrome",
@@ -279,7 +283,8 @@
    "productivite",
    "chrome"
   ],
-  "genre": "Ce que Claude sait faire"
+  "genre": "Ce que Claude sait faire",
+  "decor": "jour"
  },
  {
   "id": "projets",
@@ -289,7 +294,8 @@
     "CONVERSATIONS",
     "comme un pro"
    ],
-   "voice": "Tes conversations avec Claude sont en bazar ? Utilise les Projets."
+   "voice": "Tes conversations avec Claude sont en bazar ? Utilise les Projets.",
+   "pose": "reflechit"
   },
   "steps": [
    {
@@ -346,7 +352,8 @@
    "productivite",
    "organisation"
   ],
-  "genre": "S'organiser avec Claude"
+  "genre": "S'organiser avec Claude",
+  "decor": "coucher"
  },
  {
   "id": "memoire",
@@ -356,7 +363,8 @@
     "SOUVIENT",
     "de toi"
    ],
-   "voice": "Tu savais que Claude peut se souvenir de toi d'une conversation à l'autre ?"
+   "voice": "Tu savais que Claude peut se souvenir de toi d'une conversation à l'autre ?",
+   "pose": "salue"
   },
   "steps": [
    {
@@ -415,7 +423,8 @@
    "astuce",
    "productivite"
   ],
-  "genre": "S'organiser avec Claude"
+  "genre": "S'organiser avec Claude",
+  "decor": "menthe"
  },
  {
   "id": "plugins-expliques",
@@ -487,7 +496,8 @@
    "productivite",
    "plugin"
   ],
-  "genre": "Plugins et connecteurs"
+  "genre": "Plugins et connecteurs",
+  "decor": "gaming"
  },
  {
   "id": "mcp",
@@ -497,7 +507,8 @@
     "MCP",
     "de Claude ?"
    ],
-   "voice": "Tout le monde parle du MCP. Mais c'est quoi, exactement ?"
+   "voice": "Tout le monde parle du MCP. Mais c'est quoi, exactement ?",
+   "pose": "reflechit"
   },
   "steps": [
    {
@@ -560,7 +571,8 @@
    "mcp",
    "dev"
   ],
-  "genre": "Outils pour coder"
+  "genre": "Outils pour coder",
+  "decor": "nuit"
  },
  {
   "id": "recherche",
@@ -627,7 +639,8 @@
    "productivite",
    "etudiant"
   ],
-  "genre": "Ce que Claude sait faire"
+  "genre": "Ce que Claude sait faire",
+  "decor": "bureau"
  },
  {
   "id": "artifacts",
@@ -637,7 +650,8 @@
     "DES APPLIS",
     "en une phrase"
    ],
-   "voice": "Tu peux créer une appli en une phrase avec Claude. Sans coder."
+   "voice": "Tu peux créer une appli en une phrase avec Claude. Sans coder.",
+   "pose": "montre"
   },
   "steps": [
    {
@@ -695,7 +709,8 @@
    "productivite",
    "nocode"
   ],
-  "genre": "Ce que Claude sait faire"
+  "genre": "Ce que Claude sait faire",
+  "decor": "jour"
  },
  {
   "id": "mode-vocal",
@@ -705,7 +720,8 @@
     "CLAUDE",
     "avec ta voix"
    ],
-   "voice": "Tu peux parler à Claude avec ta voix, comme au téléphone."
+   "voice": "Tu peux parler à Claude avec ta voix, comme au téléphone.",
+   "pose": "salue"
   },
   "steps": [
    {
@@ -765,7 +781,8 @@
    "astuce",
    "productivite"
   ],
-  "genre": "Ce que Claude sait faire"
+  "genre": "Ce que Claude sait faire",
+  "decor": "coucher"
  },
  {
   "id": "taches-a-automatiser",
@@ -831,6 +848,837 @@
    "productivite",
    "automatisation"
   ],
-  "genre": "Top 3 / astuces"
+  "genre": "Top 3 / astuces",
+  "decor": "nuit"
+ },
+ {
+  "id": "pov-300-mails",
+  "genre": "POV / histoires",
+  "decor": "jour",
+  "hook": {
+   "lines": [
+    "POV :",
+    "300 MAILS",
+    "et Claude s'en occupe"
+   ],
+   "voice": "Tu as trois cents mails non lus. Regarde ce que Claude en fait.",
+   "pose": "reflechit"
+  },
+  "steps": [
+   {
+    "title": "Il trie tout",
+    "voice": "Avec le connecteur Gmail, Claude lit ta boîte et te dit ce qui est vraiment important.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Important aujourd'hui",
+     "items": [
+      "Réponse du stage",
+      "Facture à payer",
+      "Message du prof",
+      "Promos : ignorées"
+     ]
+    }
+   },
+   {
+    "title": "Il prépare les réponses",
+    "voice": "Il écrit les brouillons de réponse, tu n'as plus qu'à relire.",
+    "panel": {
+     "type": "chat",
+     "title": "Claude + Gmail",
+     "user": "Réponds poliment à l'entreprise",
+     "reply": "Brouillon prêt. Je te le montre avant ?"
+    }
+   },
+   {
+    "title": "Tu valides",
+    "voice": "Et rien ne part sans ton accord : c'est toi qui envoies.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "Brouillons",
+     "items": [
+      "Entreprise",
+      "Prof",
+      "Banque"
+     ]
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Tu veux",
+    "LE TUTO ?",
+    "Commente « MAIL »"
+   ],
+   "voice": "Commente MAIL et je t'explique comment le brancher.",
+   "word": "MAIL"
+  },
+  "legende": "POV : 300 mails et Claude s'en occupe 📬\n💬 Commente « MAIL » pour le tuto.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "gmail",
+   "organisation"
+  ]
+ },
+ {
+  "id": "jeu-sans-coder",
+  "genre": "POV / histoires",
+  "decor": "gaming",
+  "hook": {
+   "lines": [
+    "J'ai créé un",
+    "JEU VIDÉO",
+    "sans savoir coder"
+   ],
+   "voice": "J'ai créé un jeu vidéo sans savoir coder. Juste en parlant à Claude.",
+   "pose": "surpris"
+  },
+  "steps": [
+   {
+    "title": "L'idée",
+    "voice": "Je lui ai juste décrit le jeu que je voulais.",
+    "panel": {
+     "type": "chat",
+     "title": "Claude",
+     "user": "Un jeu où on esquive des météorites",
+     "reply": "C'est parti ! Tu pourras y jouer directement ici."
+    }
+   },
+   {
+    "title": "Il code tout",
+    "voice": "Claude écrit tout le code, et le jeu s'affiche dans la conversation.",
+    "panel": {
+     "type": "navigateur",
+     "url": "jeu-meteorites",
+     "steps": [
+      "Création du jeu",
+      "Ajout du score",
+      "Jeu prêt à jouer"
+     ]
+    }
+   },
+   {
+    "title": "Je l'améliore",
+    "voice": "Ensuite je demande des niveaux, des sons, un classement… il modifie tout.",
+    "panel": {
+     "type": "chat",
+     "title": "Claude",
+     "user": "Ajoute trois niveaux",
+     "reply": "Fait ! Chaque niveau va plus vite que le précédent."
+    },
+    "pose": "montre"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« JEU »",
+    "pour mon prompt"
+   ],
+   "voice": "Commente JEU et je t'envoie mon prompt exact.",
+   "word": "JEU"
+  },
+  "legende": "J'ai créé un jeu vidéo sans savoir coder 🎮 grâce à Claude.\n💬 Commente « JEU » pour le prompt.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "jeuvideo",
+   "nocode"
+  ]
+ },
+ {
+  "id": "expose-une-soiree",
+  "genre": "Étudiants",
+  "decor": "bureau",
+  "hook": {
+   "lines": [
+    "Mon exposé",
+    "PRÊT",
+    "en une soirée"
+   ],
+   "voice": "Mon exposé était pour demain. Claude m'a sauvé la soirée.",
+   "pose": "reflechit"
+  },
+  "steps": [
+   {
+    "title": "La recherche",
+    "voice": "Le mode Recherche lit des dizaines de sources et me fait un rapport avec les liens.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Recherche",
+     "items": [
+      "Trouver les sources",
+      "Lire les pages",
+      "Rapport avec sources"
+     ]
+    }
+   },
+   {
+    "title": "Les diapos",
+    "voice": "Ensuite il crée la présentation PowerPoint à partir du rapport.",
+    "panel": {
+     "type": "fichier",
+     "title": "Présentation",
+     "name": "Expose-cybersecurite.pptx",
+     "label": "10 diapos prêtes"
+    }
+   },
+   {
+    "title": "L'entraînement",
+    "voice": "Et en mode vocal, il me pose des questions comme le prof.",
+    "panel": {
+     "type": "chat",
+     "title": "Mode vocal",
+     "user": "Interroge-moi sur mon exposé",
+     "reply": "Première question : c'est quoi une attaque par phishing ?"
+    },
+    "pose": "reflechit"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Enregistre",
+    "CE REEL",
+    "avant ton prochain exposé"
+   ],
+   "voice": "Enregistre cette vidéo pour ton prochain exposé.",
+   "word": "EXPOSÉ"
+  },
+  "legende": "Mon exposé prêt en une soirée avec Claude 📚 Enregistre pour plus tard.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "etudiant",
+   "expose"
+  ]
+ },
+ {
+  "id": "erreur-contexte",
+  "genre": "Erreurs à éviter",
+  "decor": "coucher",
+  "hook": {
+   "lines": [
+    "L'erreur que",
+    "TOUT LE MONDE",
+    "fait avec Claude"
+   ],
+   "voice": "Voici l'erreur que presque tout le monde fait avec Claude.",
+   "pose": "surpris"
+  },
+  "steps": [
+   {
+    "title": "Pas de contexte",
+    "voice": "Tu poses ta question sans contexte, et la réponse est trop générale.",
+    "panel": {
+     "type": "chat",
+     "title": "Claude",
+     "user": "Fais-moi un CV",
+     "reply": "Voici un modèle de CV classique, à compléter…"
+    },
+    "pose": "reflechit"
+   },
+   {
+    "title": "Donne-lui tout",
+    "voice": "Dis-lui qui tu es, ton objectif, et ajoute tes fichiers : la réponse devient sur mesure.",
+    "panel": {
+     "type": "fichier",
+     "title": "Fichier ajouté",
+     "name": "Mon-parcours.pdf",
+     "label": "Contexte ajouté"
+    }
+   },
+   {
+    "title": "Range ça dans un projet",
+    "voice": "Mets tout dans un projet, et tu n'as plus jamais besoin de le répéter.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Projet : Alternance",
+     "items": [
+      "Mon parcours",
+      "Mes stages",
+      "Mon objectif",
+      "Mes lettres"
+     ]
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Tu faisais",
+    "CETTE ERREUR ?",
+    "Dis-le en com"
+   ],
+   "voice": "Tu faisais cette erreur ? Dis-le en commentaire.",
+   "word": "OUI"
+  },
+  "legende": "L'erreur que tout le monde fait avec Claude 😬 Tu la faisais ?",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "conseil"
+  ]
+ },
+ {
+  "id": "mythe-pdf-photos",
+  "genre": "Mythe ou réalité",
+  "decor": "menthe",
+  "hook": {
+   "lines": [
+    "Mythe ou réalité ?",
+    "CLAUDE LIT",
+    "tes PDF et tes photos"
+   ],
+   "voice": "Mythe ou réalité : Claude peut lire tes PDF et tes photos ?",
+   "pose": "reflechit"
+  },
+  "steps": [
+   {
+    "title": "Les PDF : réalité",
+    "voice": "Réalité. Envoie-lui un long PDF, il le résume et répond à tes questions dessus.",
+    "panel": {
+     "type": "fichier",
+     "title": "PDF lu",
+     "name": "Cours-reseau.pdf",
+     "label": "Résumé prêt"
+    }
+   },
+   {
+    "title": "Les photos : réalité",
+    "voice": "Réalité aussi. Une photo du tableau en cours ? Il la lit et la remet au propre.",
+    "panel": {
+     "type": "chat",
+     "title": "Claude",
+     "user": "Photo du tableau du cours",
+     "reply": "Voici le cours retapé, avec les titres et les schémas décrits."
+    }
+   },
+   {
+    "title": "Il peut se tromper",
+    "voice": "Mais attention : il peut se tromper. Vérifie toujours les infos importantes.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Bon réflexe",
+     "items": [
+      "Relire",
+      "Vérifier les sources",
+      "Demander d'où vient l'info"
+     ]
+    },
+    "pose": "reflechit"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Abonne-toi",
+    "POUR LA SUITE",
+    "des mythes sur l'IA"
+   ],
+   "voice": "Abonne-toi pour le prochain mythe sur l'IA.",
+   "word": "MYTHE"
+  },
+  "legende": "Mythe ou réalité : Claude lit tes PDF et tes photos ? 🤔",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "mythe",
+   "etudiant"
+  ]
+ },
+ {
+  "id": "claude-notion",
+  "genre": "Plugins et connecteurs",
+  "decor": "bureau",
+  "hook": {
+   "lines": [
+    "Claude +",
+    "NOTION",
+    "= organisation parfaite"
+   ],
+   "voice": "Claude plus Notion, c'est l'organisation parfaite. Je t'explique.",
+   "pose": "montre"
+  },
+  "steps": [
+   {
+    "title": "Le connecteur",
+    "voice": "Branche Notion à Claude avec le connecteur, une seule fois.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "Connecteurs",
+     "items": [
+      "Notion",
+      "Agenda"
+     ]
+    }
+   },
+   {
+    "title": "Il crée tes pages",
+    "voice": "Demande un planning de révisions : il crée la page directement dans ton Notion.",
+    "panel": {
+     "type": "navigateur",
+     "url": "notion.so",
+     "steps": [
+      "Créer la page",
+      "Ajouter le planning",
+      "Page prête"
+     ]
+    }
+   },
+   {
+    "title": "Il retrouve tout",
+    "voice": "Et il retrouve n'importe quelle note dans tout ton espace.",
+    "panel": {
+     "type": "chat",
+     "title": "Claude + Notion",
+     "user": "Où sont mes notes de réseau ?",
+     "reply": "Dans ta page Cours, section Réseau. Je te les résume ?"
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« NOTION »",
+    "pour le tuto"
+   ],
+   "voice": "Commente NOTION et je te fais le tuto complet.",
+   "word": "NOTION"
+  },
+  "legende": "Claude + Notion = organisation parfaite 🗂️\n💬 Commente « NOTION » pour le tuto.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "notion",
+   "organisation"
+  ]
+ },
+ {
+  "id": "claude-github",
+  "genre": "Outils pour coder",
+  "decor": "nuit",
+  "hook": {
+   "lines": [
+    "Claude lit",
+    "TON GITHUB",
+    "et t'explique tout"
+   ],
+   "voice": "Tu ne comprends plus ton propre code ? Branche Claude sur ton GitHub.",
+   "pose": "reflechit"
+  },
+  "steps": [
+   {
+    "title": "Le connecteur GitHub",
+    "voice": "Connecte GitHub, et Claude peut lire tes dépôts.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "Connecteurs",
+     "items": [
+      "GitHub"
+     ]
+    }
+   },
+   {
+    "title": "Il explique le projet",
+    "voice": "Il t'explique comment ton projet est organisé, fichier par fichier.",
+    "panel": {
+     "type": "chat",
+     "title": "Claude + GitHub",
+     "user": "Explique-moi ce projet",
+     "reply": "C'est un site PHP : voici le rôle de chaque dossier."
+    }
+   },
+   {
+    "title": "Il corrige avec Claude Code",
+    "voice": "Avec Claude Code, il corrige le bug et prépare la pull request.",
+    "panel": {
+     "type": "terminal",
+     "title": "claude code",
+     "lines": [
+      "$ claude",
+      "Bug trouvé : login.php",
+      "Correction appliquée ✓",
+      "Pull request prête ✓"
+     ]
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« GIT »",
+    "pour le tuto"
+   ],
+   "voice": "Commente GIT pour le tuto complet.",
+   "word": "GIT"
+  },
+  "legende": "Claude lit ton GitHub et t'explique ton code 💻\n💬 Commente « GIT ».",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "github",
+   "dev"
+  ]
+ },
+ {
+  "id": "creer-son-skill",
+  "genre": "Tutos",
+  "decor": "jour",
+  "hook": {
+   "lines": [
+    "Crée ton",
+    "PROPRE SKILL",
+    "en 3 étapes"
+   ],
+   "voice": "Crée ton propre skill Claude en trois étapes.",
+   "pose": "montre"
+  },
+  "steps": [
+   {
+    "title": "Explique ta méthode",
+    "voice": "Explique-lui comment tu fais une tâche, par exemple tes lettres de motivation.",
+    "panel": {
+     "type": "chat",
+     "title": "Claude",
+     "user": "Voici comment j'écris mes lettres",
+     "reply": "Compris ! Je peux l'enregistrer comme skill."
+    }
+   },
+   {
+    "title": "Il l'enregistre",
+    "voice": "Il transforme ta méthode en skill, que tu enregistres en un clic.",
+    "panel": {
+     "type": "fichier",
+     "title": "Nouveau skill",
+     "name": "lettre-motivation.skill",
+     "label": "Skill prêt"
+    }
+   },
+   {
+    "title": "Il s'en sert tout seul",
+    "voice": "La prochaine fois, il suit ta méthode automatiquement.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Skill : Lettre",
+     "items": [
+      "Ton style",
+      "Ta structure",
+      "Tes expériences",
+      "Relecture"
+     ]
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« SKILL »",
+    "pour des idées"
+   ],
+   "voice": "Commente SKILL et je te donne dix idées de skills.",
+   "word": "SKILL"
+  },
+  "legende": "Crée ton propre skill Claude en 3 étapes 🛠️\n💬 Commente « SKILL ».",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "tuto"
+  ]
+ },
+ {
+  "id": "reviser-quiz",
+  "genre": "Étudiants",
+  "decor": "menthe",
+  "hook": {
+   "lines": [
+    "Révise avec",
+    "CLAUDE",
+    "sans t'ennuyer"
+   ],
+   "voice": "Réviser, c'est ennuyeux ? Pas avec Claude.",
+   "pose": "salue"
+  },
+  "steps": [
+   {
+    "title": "Un quiz sur ton cours",
+    "voice": "Envoie ton cours : il te crée un quiz interactif pour t'entraîner.",
+    "panel": {
+     "type": "navigateur",
+     "url": "quiz-reseau",
+     "steps": [
+      "Question 1 ✓",
+      "Question 2 ✓",
+      "Score : 9 sur 10"
+     ]
+    }
+   },
+   {
+    "title": "Des fiches",
+    "voice": "Il te fait aussi des fiches de révision, prêtes à imprimer.",
+    "panel": {
+     "type": "fichier",
+     "title": "Fiches",
+     "name": "Fiches-revision.pdf",
+     "label": "Prêtes à imprimer"
+    }
+   },
+   {
+    "title": "Il t'interroge",
+    "voice": "Et en mode vocal, il t'interroge à voix haute, comme un oral.",
+    "panel": {
+     "type": "chat",
+     "title": "Mode vocal",
+     "user": "Interroge-moi sur le chapitre 3",
+     "reply": "C'est parti ! Que veut dire DHCP ?"
+    },
+    "pose": "reflechit"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« RÉVISION »",
+    "pour mes prompts"
+   ],
+   "voice": "Commente RÉVISION et je t'envoie mes prompts.",
+   "word": "RÉVISION"
+  },
+  "legende": "Réviser avec Claude sans s'ennuyer 📚\n💬 Commente « RÉVISION ».",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "etudiant",
+   "revision"
+  ]
+ },
+ {
+  "id": "site-perso",
+  "genre": "Outils pour coder",
+  "decor": "gaming",
+  "hook": {
+   "lines": [
+    "Il m'a fait",
+    "MON SITE",
+    "en une conversation"
+   ],
+   "voice": "Claude m'a fait mon site perso en une seule conversation.",
+   "pose": "surpris"
+  },
+  "steps": [
+   {
+    "title": "Je le décris",
+    "voice": "Je lui décris le site que je veux : mon parcours, mes projets, un formulaire.",
+    "panel": {
+     "type": "chat",
+     "title": "Claude",
+     "user": "Un site portfolio sombre et moderne",
+     "reply": "Je te fais une première version, tu me dis ce que tu changes."
+    }
+   },
+   {
+    "title": "Claude Code le construit",
+    "voice": "Avec Claude Code, il crée tous les fichiers du site.",
+    "panel": {
+     "type": "terminal",
+     "title": "claude code",
+     "lines": [
+      "$ claude",
+      "index.html créé ✓",
+      "style.css créé ✓",
+      "contact.php créé ✓"
+     ]
+    }
+   },
+   {
+    "title": "Je le mets en ligne",
+    "voice": "Il ne me reste plus qu'à le mettre en ligne.",
+    "panel": {
+     "type": "navigateur",
+     "url": "mon-portfolio.fr",
+     "steps": [
+      "Envoyer les fichiers",
+      "Ouvrir le site",
+      "Site en ligne"
+     ]
+    },
+    "pose": "salue"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« SITE »",
+    "pour le prompt"
+   ],
+   "voice": "Commente SITE et je t'envoie le prompt.",
+   "word": "SITE"
+  },
+  "legende": "Claude m'a fait mon site perso 🌐\n💬 Commente « SITE » pour le prompt.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "web",
+   "dev"
+  ]
+ },
+ {
+  "id": "avant-apres-excel",
+  "genre": "Avant / Après",
+  "decor": "bureau",
+  "hook": {
+   "lines": [
+    "Avant / après",
+    "EXCEL",
+    "avec Claude"
+   ],
+   "voice": "Excel, avant et après Claude.",
+   "pose": "reflechit"
+  },
+  "steps": [
+   {
+    "title": "Avant",
+    "voice": "Avant, je passais une heure à écrire mes formules à la main.",
+    "panel": {
+     "type": "horloge",
+     "title": "Temps passé",
+     "from": "20:00",
+     "to": "21:00",
+     "done": "Toujours pas fini"
+    },
+    "pose": "reflechit"
+   },
+   {
+    "title": "Après",
+    "voice": "Maintenant, je décris mon tableau et il me rend le fichier Excel avec les formules.",
+    "panel": {
+     "type": "fichier",
+     "title": "Fichier créé",
+     "name": "Budget-etudiant.xlsx",
+     "label": "Formules incluses"
+    }
+   },
+   {
+    "title": "Le bonus",
+    "voice": "Et je lui demande même le graphique.",
+    "panel": {
+     "type": "chat",
+     "title": "Claude",
+     "user": "Ajoute un graphique des dépenses",
+     "reply": "C'est fait, il est dans le fichier."
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Tu préfères",
+    "AVANT OU APRÈS ?",
+    "Dis-le en com"
+   ],
+   "voice": "Tu préfères avant ou après ? Dis-le en commentaire.",
+   "word": "APRÈS"
+  },
+  "legende": "Excel avant / après Claude 📊 Tu préfères quoi ?",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "excel"
+  ]
+ },
+ {
+  "id": "veille-pendant-sommeil",
+  "genre": "Automatiser",
+  "decor": "nuit",
+  "hook": {
+   "lines": [
+    "Claude fait",
+    "MA VEILLE",
+    "pendant que je dors"
+   ],
+   "voice": "Chaque matin, Claude a déjà fait ma veille. Voilà comment.",
+   "pose": "montre"
+  },
+  "steps": [
+   {
+    "title": "La tâche planifiée",
+    "voice": "Une tâche planifiée se lance toute seule tous les matins.",
+    "panel": {
+     "type": "horloge",
+     "title": "Tous les jours",
+     "from": "06:45",
+     "to": "07:00",
+     "done": "Veille prête"
+    }
+   },
+   {
+    "title": "Il cherche les nouveautés",
+    "voice": "Il cherche sur le web les actus et les nouvelles failles de mon sujet.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Veille cyber",
+     "items": [
+      "Nouvelles failles",
+      "Mises à jour",
+      "Actus du secteur"
+     ]
+    }
+   },
+   {
+    "title": "Le résumé",
+    "voice": "Et il me fait un résumé en trois points, avec les liens.",
+    "panel": {
+     "type": "chat",
+     "title": "Claude",
+     "user": "Résume en 3 points",
+     "reply": "Voici les trois infos à retenir aujourd'hui, avec les sources."
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« VEILLE »",
+    "pour le prompt"
+   ],
+   "voice": "Commente VEILLE et je t'envoie le prompt.",
+   "word": "VEILLE"
+  },
+  "legende": "Claude fait ma veille pendant que je dors 😴\n💬 Commente « VEILLE ».",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "cybersecurite",
+   "automatisation"
+  ]
  }
 ]

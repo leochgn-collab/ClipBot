@@ -32,6 +32,7 @@ TEMPLATE = BASE / "reels" / "template.html"
 FPS = 30
 PANEL_TYPES = {"liste", "horloge", "chat", "terminal", "fichier", "navigateur"}
 POSES = {"montre", "surpris", "dort", "salue", "reflechit"}
+THEMES = ["nuit", "jour", "gaming", "coucher", "bureau", "menthe"]    # ambiances (reels/template.html)
 
 
 def resolve(p):
@@ -185,7 +186,12 @@ def pick_script(cfg, st, only=None):
     if not fresh:
         return None
     perso = [s for s in fresh if s.get("source") == "perso"]     # tes idées passent en premier
-    return perso[0] if perso else random.choice(fresh[:4])
+    if perso:
+        return perso[0]
+    # varier : pas le même genre de vidéo que la dernière fois
+    last = (st.get("made") or [{}])[-1].get("genre")
+    other = [s for s in fresh if s.get("genre") != last]
+    return random.choice(other or fresh)
 
 
 # --------------------------------------------------------------------------
@@ -289,14 +295,14 @@ def build_scenes(cfg, script, work):
 # --------------------------------------------------------------------------
 # Rendu
 # --------------------------------------------------------------------------
-def film(scenes, script, work, cfg):
+def film(scenes, script, work, cfg, theme="nuit"):
     """Filme chaque scène dans Chromium (un fichier par scène), puis les assemble."""
     from playwright.sync_api import sync_playwright
     page_dir = work / "page"
     if not (BASE / "reels" / "template.html").exists():
         raise RuntimeError("dossier reels/ absent dans /opt/clipbot : relance « bash /opt/clipbot-src/update.sh »")
     shutil.copytree(BASE / "reels", page_dir)
-    data = {"scenes": scenes, "brand": rcfg(cfg).get("brand", "")}
+    data = {"scenes": scenes, "brand": rcfg(cfg).get("brand", ""), "theme": theme}
     html = (page_dir / "template.html").read_text(encoding="utf-8").replace(
         "<script>", "<script>window.SCRIPT=" + json.dumps(data, ensure_ascii=False) + ";</script><script>", 1)
     (page_dir / "reel.html").write_text(html, encoding="utf-8")
@@ -390,7 +396,10 @@ def make_reel(cfg, only=None, dry_run=False):
     try:
         scenes, audio = build_scenes(cfg, script, work)
         clipbot.progress("Reel animé : animation", f"{len(scenes)} scènes, {scenes[-1]['t1']:.0f} s")
-        files = film(scenes, script, work, cfg)
+        # une ambiance différente à chaque reel (sauf si le script en impose une) : miniatures variées
+        theme = script.get("decor") if script.get("decor") in THEMES else \
+            THEMES[len(st.get("made", [])) % len(THEMES)]
+        files = film(scenes, script, work, cfg, theme)
         clipbot.progress("Reel animé : assemblage", script["id"])
         final = assemble(files, scenes, audio, work)
         caption = (script.get("legende") or " ".join(script["hook"]["lines"])).strip()
@@ -413,7 +422,8 @@ def make_reel(cfg, only=None, dry_run=False):
         clipbot.prepare_manual(cfg, state, c, final, meta)
         if script["id"] not in st.setdefault("used", []):
             st["used"].append(script["id"])
-        st.setdefault("made", []).append({"t": datetime.now(timezone.utc).isoformat(), "id": script["id"]})
+        st.setdefault("made", []).append({"t": datetime.now(timezone.utc).isoformat(), "id": script["id"],
+                                          "genre": script.get("genre")})
         if script.get("source") == "ia":            # on garde le script de l'IA pour le relire / le refaire
             st.setdefault("ia_scripts", []).append(script)
             st["ia_scripts"] = st["ia_scripts"][-50:]

@@ -12,7 +12,7 @@ text{font-family:"ReelFont",Inter,"DejaVu Sans",sans-serif}
      Les scènes viennent de window.SCRIPT (préparé par reels.py) ; draw(t) dessine l'image au temps t. -->
 <svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
 <defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1222"/><stop offset="1" stop-color="#1a2440"/></linearGradient>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop id="bg0" offset="0" stop-color="#0b1222"/><stop id="bg1" offset="1" stop-color="#1a2440"/></linearGradient>
   <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#7fb0ff" stop-opacity=".55"/><stop offset="1" stop-color="#7fb0ff" stop-opacity="0"/></radialGradient>
   <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000" flood-opacity=".45"/></filter>
   <clipPath id="win"><rect x="660" y="560" width="300" height="380" rx="18"/></clipPath>
@@ -20,11 +20,20 @@ text{font-family:"ReelFont",Inter,"DejaVu Sans",sans-serif}
 <rect width="1080" height="1920" fill="url(#bg)"/>
 <g id="window">
   <rect x="650" y="550" width="320" height="400" rx="22" fill="#223056"/>
-  <g clip-path="url(#win)"><rect x="660" y="560" width="300" height="380" fill="#0f1a33"/>
-    <circle cx="880" cy="650" r="46" fill="#f4e7b5"/><circle cx="902" cy="636" r="40" fill="#0f1a33"/>
-    <g fill="#fff"><circle cx="700" cy="610" r="3"/><circle cx="760" cy="700" r="2.5"/><circle cx="820" cy="600" r="2"/><circle cx="720" cy="820" r="2.5"/><circle cx="930" cy="790" r="2"/><circle cx="800" cy="880" r="3"/></g></g>
+  <g clip-path="url(#win)">
+    <rect id="sky" x="660" y="560" width="300" height="380" fill="#0f1a33"/>
+    <g id="moon"><circle cx="880" cy="650" r="46" fill="#f4e7b5"/><circle id="moonCut" cx="902" cy="636" r="40" fill="#0f1a33"/></g>
+    <g id="sun" display="none"><circle cx="860" cy="680" r="58" fill="#ffd54a"/><circle cx="860" cy="680" r="80" fill="#ffd54a" opacity=".25"/></g>
+    <g id="clouds" display="none" fill="#fff" opacity=".9"><ellipse cx="730" cy="820" rx="60" ry="22"/><ellipse cx="760" cy="805" rx="40" ry="24"/><ellipse cx="900" cy="860" rx="50" ry="18"/></g>
+    <g id="starsG" fill="#fff"><circle cx="700" cy="610" r="3"/><circle cx="760" cy="700" r="2.5"/><circle cx="820" cy="600" r="2"/><circle cx="720" cy="820" r="2.5"/><circle cx="930" cy="790" r="2"/><circle cx="800" cy="880" r="3"/></g></g>
   <rect x="806" y="560" width="8" height="380" fill="#223056"/><rect x="660" y="746" width="300" height="8" fill="#223056"/>
 </g>
+<g id="neon" display="none"><rect x="70" y="625" width="940" height="10" rx="5" fill="#b14dff"/><rect x="70" y="617" width="940" height="26" rx="13" fill="#b14dff" opacity=".3"/>
+  <circle cx="140" cy="720" r="40" fill="none" stroke="#22d3ee" stroke-width="10"/><path d="M100,820 l40,-40 l40,40" fill="none" stroke="#ff2d8c" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="940" cy="720" r="30" fill="none" stroke="#ff2d8c" stroke-width="10"/></g>
+<g id="board" display="none"><rect x="50" y="580" width="210" height="150" rx="14" fill="#f3f5fa" stroke="#9aa6c2" stroke-width="8"/>
+  <path d="M80,625 h100 M80,660 h140 M80,695 h80" stroke="#4f6bd8" stroke-width="9" stroke-linecap="round"/><circle cx="220" cy="625" r="14" fill="#ff7a59"/></g>
+<g id="plant" display="none"><path d="M945,1300 C900,1220 930,1180 945,1150 C960,1180 990,1220 945,1300 M945,1300 C985,1250 1030,1250 1040,1220 M945,1300 C905,1250 860,1255 850,1225" fill="#3ecf8e" stroke="#2fb57a" stroke-width="6"/><rect x="905" y="1300" width="80" height="82" rx="12" fill="#ff7a59"/></g>
 <g id="shelf"><rect x="90" y="610" width="300" height="14" rx="7" fill="#2c3a63"/>
   <rect x="120" y="540" width="34" height="70" rx="6" fill="#ff7a59"/><rect x="160" y="555" width="30" height="55" rx="6" fill="#4fd1c5"/>
   <rect x="196" y="530" width="38" height="80" rx="6" fill="#f5c518"/><circle cx="330" cy="585" r="25" fill="#3ecf8e"/><rect x="318" y="600" width="24" height="10" fill="#7a4a2a"/></g>
@@ -86,6 +95,23 @@ function wrap(text,n){const w=String(text).split(/\s+/);const out=[];let l="";fo
 function fit(text,size,maxW,k=0.6){return Math.min(size,maxW/(Math.max(1,String(text).length)*k));}
 
 const S = window.SCRIPT || {scenes:[]};
+// Thèmes de décor : chaque reel a son ambiance (miniatures différentes sur TikTok)
+const THEMES = {
+  nuit:    {bg:["#0b1222","#1a2440"], sky:"#0f1a33", moon:1, stars:1, shelf:1, win:1},
+  jour:    {bg:["#7cc4ff","#d9efff"], sky:"#8fd3ff", sun:1, clouds:1, plant:1, shelf:1, win:1, dark:1},
+  coucher: {bg:["#3b1d4a","#f08a5d"], sky:"#f6a35b", sun:1, shelf:1, win:1},
+  gaming:  {bg:["#130726","#2a0f4d"], sky:"#130726", neon:1},
+  bureau:  {bg:["#e9eef7","#c9d4ea"], sky:"#a7d8ff", sun:1, clouds:1, board:1, plant:1, win:1, dark:1},
+  menthe:  {bg:["#0d3b3a","#1d6b62"], sky:"#123f45", moon:1, stars:1, plant:1, shelf:1, win:1},
+};
+const TH = THEMES[S.theme] || THEMES.nuit;
+(function(){
+  const set=(id,a,v)=>{const e=document.getElementById(id); if(e) e.setAttribute(a,v);};
+  set("bg0","stop-color",TH.bg[0]); set("bg1","stop-color",TH.bg[1]);
+  set("sky","fill",TH.sky); set("moonCut","fill",TH.sky);
+  for(const k of ["moon","sun","clouds","neon","board","plant"]) set(k,"display",TH[k]?"inline":"none");
+  set("starsG","display",TH.stars?"inline":"none");
+})();
 const SCENES = S.scenes;
 const DURATION = SCENES.length? SCENES[SCENES.length-1].t1 : 1;
 
@@ -95,13 +121,13 @@ function drawTitle(lines,k){
   lines.forEach((ln,i)=>{
     const hl=i===1;
     if(hl&&i>0) y+=55;
-    const a=back((k-i*0.12)/0.5);
+    const a=window.__cover?1:back((k-i*0.12)/0.5);
     const size=hl?fit(ln,118,900,0.7):fit(ln,76,1000,0.56);
     const gg=el("g",{transform:`translate(540,${y}) scale(${0.6+0.4*a})`,opacity:clamp(a*1.5)},g);
     if(hl){const w=Math.min(1040,ln.length*size*0.7+60);
       el("rect",{x:-w/2,y:-size*0.86,width:w,height:size*1.12,rx:24,fill:"#f5c518",transform:"rotate(-2)"},gg);
       el("text",{x:0,y:0,"text-anchor":"middle","font-size":size,"font-weight":900,fill:"#111"},gg,ln);
-    } else el("text",{x:0,y:0,"text-anchor":"middle","font-size":size,"font-weight":900,fill:"#fff"},gg,ln);
+    } else el("text",{x:0,y:0,"text-anchor":"middle","font-size":size,"font-weight":900,fill:TH.dark?"#14203a":"#fff"},gg,ln);
     y+=hl?135:100;
   });
 }
@@ -111,8 +137,8 @@ function drawBadge(sc,k){
   const gg=el("g",{transform:`translate(540,300) scale(${a})`},g);
   el("circle",{cx:-400,cy:-30,r:62,fill:"#f5c518"},gg);
   el("text",{x:-400,y:0,"text-anchor":"middle","font-size":84,"font-weight":900,fill:"#111"},gg,sc.step);
-  el("text",{x:-315,y:-2,"font-size":fit(sc.title,76,790,0.6),"font-weight":900,fill:"#fff"},gg,sc.title);
-  if(sc.sub) el("text",{x:-315,y:72,"font-size":36,"font-weight":600,fill:"#9fb3d9"},gg,sc.sub);
+  el("text",{x:-315,y:-2,"font-size":fit(sc.title,76,790,0.6),"font-weight":900,fill:TH.dark?"#14203a":"#fff"},gg,sc.title);
+  if(sc.sub) el("text",{x:-315,y:72,"font-size":36,"font-weight":600,fill:TH.dark?"#4b5a7a":"#9fb3d9"},gg,sc.sub);
 }
 // sous-titres : le mot en train d'être dit est en jaune, 4 mots par ligne
 function drawCaps(sc,local){
@@ -239,6 +265,7 @@ const PANELS = {
 function draw(t){
   const sc=SCENES.find(s=>t>=s.t0&&t<s.t1)||SCENES[SCENES.length-1];
   if(!sc) return;
+  window.__cover = sc.kind==="hook";             // accroche : titre en entier dès la 1re image (= miniature)
   const local=t-sc.t0, len=sc.t1-sc.t0;
   $("fade").setAttribute("opacity", sc.t0>0? clamp(1-local/0.25)*0.9 : 0);
   if(t>DURATION-0.35) $("fade").setAttribute("opacity", clamp((t-(DURATION-0.35))/0.35));
@@ -253,7 +280,7 @@ function draw(t){
   $("char").setAttribute("transform",`translate(380,${bob})`);
   const tilt=pose==="surpris"? -4+Math.sin(t*3)*2 : sleep? 12 : pose==="montre"? 5 : pose==="reflechit"? -8 : Math.sin(t*4)*4;
   $("head").setAttribute("transform",`rotate(${tilt} 0 1000)`);
-  const blink=!sleep&&((t%3.1)<0.12);
+  const blink=!sleep&&t>1.2&&((t%3.1)<0.12);     // pas de clignement sur la miniature
   $("eyesOpen").setAttribute("display",sleep||blink?"none":"inline");
   $("eyesClosed").setAttribute("display",sleep||blink?"inline":"none");
   const look=pose==="montre"?8:pose==="reflechit"?-6:0;
@@ -280,7 +307,8 @@ function draw(t){
   $("screenglow").setAttribute("opacity",sleep?0.3:0.75+Math.sin(t*7)*0.05);
   const pt=sc.panel&&sc.panel.type;
   const decor=!pt||pt==="horloge"||pt==="cta";
-  $("window").setAttribute("opacity",decor?1:0); $("shelf").setAttribute("opacity",decor?1:0);
+  $("window").setAttribute("opacity",decor&&TH.win?1:0); $("shelf").setAttribute("opacity",decor&&TH.shelf?1:0);
+  $("board").setAttribute("opacity",decor?1:0);
 
   const p=$("panel"); p.innerHTML="";
   const pa=back((local-0.15)/0.45);
