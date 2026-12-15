@@ -418,7 +418,10 @@ pre{background:#0a0c10;border:1px solid var(--line);border-radius:8px;padding:12
  document.addEventListener("mouseover",e=>prefetch(e.target.closest("a")),{passive:true});
  function go(){ const b=document.getElementById("ld"); b.style.width="85%"; }
  document.addEventListener("click",e=>{const a=e.target.closest("a"); if(a&&a.href&&!a.target&&a.href.indexOf(location.origin)===0&&!e.metaKey) go();});
- document.addEventListener("submit",e=>{ go(); const b=e.target.querySelector("button"); if(b){ b.disabled=true; b.style.opacity=.6; } });
+ document.addEventListener("submit",e=>{ go();
+   // on grise le bouton APRÈS l'envoi : un bouton désactivé avant n'envoie pas sa valeur (« J'ai publié »…)
+   const b=e.submitter||e.target.querySelector("button");
+   if(b) setTimeout(()=>{ b.disabled=true; b.style.opacity=.6; },0); });
  window.addEventListener("pageshow",()=>{document.getElementById("ld").style.width="0"});
 })();
 </script></body></html>"""
@@ -965,7 +968,7 @@ def history():
 @app.route("/clip", methods=["POST"])
 @login_required
 def clip_action():
-    sid, action = request.form["sid"], request.form["a"]
+    sid, action = request.form.get("sid", ""), request.form.get("a", "")
     con = db()
     if action == "retry":
         con.execute("UPDATE clips SET tries=0, status='error' WHERE source_id=?", (sid,))
