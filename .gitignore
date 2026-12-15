@@ -3,6 +3,7 @@ secrets/
 *.db
 work/
 preview/
+ready/
 screenshots/
 venv/
 ms-playwright/

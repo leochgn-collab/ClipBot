@@ -21,7 +21,7 @@ fi
 echo "→ Copie des fichiers…"
 cp "$SRC"/{clipbot.py,horaires.py,analyse.py,web.py,browser_upload.py,run-request.sh,auth_youtube.py,auth_tiktok.py,requirements.txt,config.example.yaml,README.md} "$DIR"/
 cp "$SRC"/systemd/*.service "$SRC"/systemd/*.timer "$SRC"/systemd/*.path /etc/systemd/system/
-mkdir -p "$DIR"/{assets/fonts,trigger,logs,screenshots,preview,work,secrets}
+mkdir -p "$DIR"/{assets/fonts,trigger,logs,screenshots,preview,ready,work,secrets}
 
 echo "→ Dépendances Python…"
 "$DIR/venv/bin/pip" install -q --only-binary=av -r "$DIR/requirements.txt"
@@ -70,6 +70,10 @@ if v.get("quality") == "haute" and not v.get("quality_choisie"):
     v["quality"] = "max"            # meilleure qualité par défaut (tant que tu n'as pas choisi toi-même)
 if not c.get("rythme_choisi"):
     c.setdefault("schedule", {})["mode"] = "creneaux"   # 5 clips par jour aux bonnes heures
+pb = c.setdefault("publish", {})
+if not pb.get("mode_choisi"):
+    pb["mode"] = "manuel"           # déc. 2026 : passage en mode manuel (tu publies depuis ton téléphone)
+    pb["mode_choisi"] = True
 if not v.get("layout_choisi"):
     v["layout"] = "camera"          # nouvelle présentation : caméra du streamer + jeu
 shutil.copy(p, p + ".avant-maj")

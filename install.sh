@@ -27,7 +27,7 @@ PLAYWRIGHT_BROWSERS_PATH="$DIR/ms-playwright" "$DIR/venv/bin/python" -m playwrig
 cp systemd/clipbot.service systemd/clipbot.timer systemd/clipbot-web.service systemd/clipbot-run.service systemd/clipbot-run.path /etc/systemd/system/
 # Droits : le code et Python appartiennent à root (le service ne peut pas les modifier),
 # les données appartiennent à clipbot, les secrets ne sont lisibles que par lui.
-mkdir -p "$DIR"/{logs,screenshots,preview,work}
+mkdir -p "$DIR"/{logs,screenshots,preview,ready,work}
 chown -R clipbot:clipbot "$DIR"
 chown -R root:root "$DIR"/venv "$DIR"/ms-playwright "$DIR"/*.py "$DIR"/run-request.sh "$DIR"/requirements.txt "$DIR"/config.example.yaml
 chmod 644 "$DIR"/*.py "$DIR"/run-request.sh

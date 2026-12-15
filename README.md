@@ -58,6 +58,19 @@ bash install.sh
 nano /opt/clipbot/config.yaml
 ```
 
+## Mode manuel (par défaut depuis déc. 2026)
+
+ClipBot fait tout sauf le dernier geste : il trouve le moment fort, monte la vidéo, prépare le titre,
+la description et les légendes, puis t'envoie une **notification ntfy** à chaque créneau.
+Dans l'interface, page **📲 À publier** :
+1. **Partager la vidéo** → choisis TikTok, YouTube ou Instagram (partage direct sur téléphone en HTTPS) ;
+2. **Copier** la légende et colle-la ;
+3. sur TikTok, ajoute un son tendance (volume très bas) ;
+4. **J'ai publié** (colle le lien du Short YouTube si tu veux que ClipBot apprenne de ses vues).
+
+Les plateformes voient une vraie appli sur un vrai téléphone : plus de signal « robot ».
+Les vidéos non publiées sont effacées au bout de 7 jours. Changer de mode : Réglages → Publication.
+
 ## Mode navigateur (publication publique sans audit) — par défaut
 
 ClipBot ouvre un vrai Chromium (dans un écran virtuel Xvfb) connecté à **ton** compte,

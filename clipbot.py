@@ -66,7 +66,8 @@ class State:
                 title TEXT, status TEXT, youtube_id TEXT, tiktok_id TEXT,
                 tries INTEGER DEFAULT 0, error TEXT, updated TEXT)"""
         )
-        for col in ("kind", "instagram_id"):      # type de passage (stats), publication Instagram
+        # type de passage (stats), publication Instagram, mode manuel (à publier / publié / ignoré + fichier)
+        for col in ("kind", "instagram_id", "manual", "ready_file"):
             try:
                 self.db.execute(f"ALTER TABLE clips ADD COLUMN {col} TEXT")
             except sqlite3.OperationalError:
@@ -145,6 +146,59 @@ def notify(cfg, title, message, priority=3, tags=None, click=None):
         )
     except requests.RequestException as e:
         log.warning("ntfy injoignable : %s", e)
+
+
+# --------------------------------------------------------------------------
+# Mode manuel : ClipBot prépare la vidéo, tu la publies toi-même depuis ton téléphone
+# --------------------------------------------------------------------------
+def manual_mode(cfg):
+    return (cfg.get("publish") or {}).get("mode") == "manuel"
+
+
+def web_url(cfg, path=""):
+    """Adresse de l'interface pour le lien des notifications (vide si inconnue)."""
+    w = cfg.get("web") or {}
+    ext = w.get("external") or {}
+    base = (w.get("public_url") or "").strip()
+    if not base and ext.get("enabled") and ext.get("domain"):
+        base = "https://" + ext["domain"]
+    return (base.rstrip("/") + path) if base.startswith(("http://", "https://")) else None
+
+
+def ready_dir():
+    d = resolve("ready")
+    d.mkdir(exist_ok=True)
+    return d
+
+
+def clean_ready(state, keep_days=7):
+    """Les vidéos jamais publiées sont effacées au bout de quelques jours (place disque)."""
+    limit = time.time() - keep_days * 86400
+    for f in ready_dir().glob("*.mp4"):
+        if f.stat().st_mtime < limit:
+            name = f.stem
+            f.unlink(missing_ok=True)
+            f.with_suffix(".json").unlink(missing_ok=True)
+            state.db.execute("UPDATE clips SET manual='expire' WHERE ready_file=? AND manual='a-publier'", (name,))
+    state.db.commit()
+
+
+def prepare_manual(cfg, state, c, final, meta):
+    """Range la vidéo finie dans ready/ avec ses textes, puis prévient sur ntfy."""
+    name = re.sub(r"[^A-Za-z0-9_-]", "_", c["source_id"])[:120]
+    d = ready_dir()
+    shutil.copy(final, d / (name + ".mp4"))
+    info = {**meta, "channel": streamer_name(c["channel"]), "source_id": c["source_id"],
+            "kind": c.get("kind"), "part": c.get("part"),
+            "prepared": datetime.now(timezone.utc).isoformat()}
+    (d / (name + ".json")).write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
+    # « done » = traité par ClipBot (jamais repris, compte dans le rythme) ; manual = où tu en es
+    state.save(c, status="done", manual="a-publier", ready_file=name, error=None)
+    notify(cfg, f"📲 Clip prêt : {streamer_name(c['channel'])}",
+           f"{meta['title']}\nOuvre ClipBot → « À publier » : partage la vidéo vers TikTok / YouTube "
+           f"et copie le texte en un clic.",
+           4, ["iphone"], click=web_url(cfg, "/a-publier"))
+    log.info("   Mode manuel : vidéo prête dans ready/%s.mp4", name)
 
 
 # --------------------------------------------------------------------------
@@ -2814,7 +2868,14 @@ def run(cfg, dry_run=False, only=None, force=False):
 
     pub = cfg["publish"]
     yt = tt = ig = browser = None
-    if not dry_run:
+    manual = manual_mode(cfg) and not dry_run
+    if manual:
+        log.info("Mode manuel : la vidéo sera préparée, tu la publies toi-même (page « À publier »).")
+        try:
+            clean_ready(state)
+        except OSError as e:
+            log.warning("Nettoyage de ready/ impossible : %s", e)
+    if not dry_run and not manual:
         try:
             needs_browser = any(pub[p].get("enabled") and pub[p].get("method") == "browser"
                                 for p in ("youtube", "tiktok")) or (pub.get("instagram") or {}).get("enabled")
@@ -2836,7 +2897,7 @@ def run(cfg, dry_run=False, only=None, force=False):
                 browser.close()
             return
     try:
-        _process(cfg, state, candidates, budget, yt, tt, dry_run, ig)
+        _process(cfg, state, candidates, budget, yt, tt, dry_run, ig, manual=manual)
     finally:
         if browser:
             browser.close()
@@ -2859,7 +2920,7 @@ def wait_for_slot():
         time.sleep(left)
 
 
-def _process(cfg, state, candidates, budget, yt, tt, dry_run, ig=None):
+def _process(cfg, state, candidates, budget, yt, tt, dry_run, ig=None, manual=False):
     pub = cfg["publish"]
 
     work_root = resolve(cfg.get("work_dir", "work"))
@@ -2920,6 +2981,19 @@ def _process(cfg, state, candidates, budget, yt, tt, dry_run, ig=None):
                 shutil.copy(final, dest)
                 log.info("   [dry-run] %s | titre : %s", dest, meta["title"])
                 posted += 1
+                continue
+
+            if manual:
+                wait_for_slot()          # notification à l'heure du créneau
+                prepare_manual(cfg, state, c, final, meta)
+                posted += 1
+                try:
+                    q = load_queue(cfg)
+                    if c["source_id"] in q["top"]:
+                        q["top"].remove(c["source_id"])
+                        save_queue(cfg, q)
+                except OSError:
+                    pass
                 continue
 
             state.save(c)

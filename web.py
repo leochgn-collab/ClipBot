@@ -194,6 +194,11 @@ def db():
     con.execute("""CREATE TABLE IF NOT EXISTS clips (
         source_id TEXT PRIMARY KEY, platform TEXT, channel TEXT, title TEXT, status TEXT,
         youtube_id TEXT, tiktok_id TEXT, tries INTEGER DEFAULT 0, error TEXT, updated TEXT)""")
+    for col in ("kind", "instagram_id", "manual", "ready_file"):
+        try:
+            con.execute(f"ALTER TABLE clips ADD COLUMN {col} TEXT")
+        except sqlite3.OperationalError:
+            pass
     return con
 
 
@@ -390,14 +395,14 @@ pre{background:#0a0c10;border:1px solid var(--line);border-radius:8px;padding:12
 }
 </style></head><body>
 {% if session.ok %}<nav><b>🎬 ClipBot</b>
-{% for p,l in [('home','Tableau de bord'),('available',"File d'attente"),('history','Historique'),('stats','Statistiques'),('channels','Chaînes'),('settings','Réglages'),('cookies','Cookies'),('media','Captures'),('logs','Logs')] %}
+{% for p,l in [('home','Tableau de bord'),('ready','📲 À publier'),('available',"File d'attente"),('history','Historique'),('stats','Statistiques'),('channels','Chaînes'),('settings','Réglages'),('cookies','Cookies'),('media','Captures'),('logs','Logs')] %}
 <a href="{{url_for(p)}}" class="{{'on' if request.endpoint==p}}">{{l}}</a>{% endfor %}
 <form class="r" method="post" action="{{url_for('logout')}}" style="margin-left:auto"><input type="hidden" name="csrf" value="{{csrf_token()}}"><button class="sec sm">Déconnexion</button></form></nav>{% endif %}
 <main>{% for m in get_flashed_messages() %}<div class="flash">{{m}}</div>{% endfor %}
 {{ body|safe }}</main>
 {% if session.ok %}<nav class="tabbar" aria-label="Menu">
 {% set more = request.endpoint in ('menu','security','stats','trends','channels','cookies','media','logs','tiktok_login','remote_login') %}
-<a href="{{url_for('home')}}" class="{{'on' if request.endpoint=='home'}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>
+<a href="{{url_for('home')}}" class="{{'on' if request.endpoint in ('home','ready')}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>
 <a href="{{url_for('available')}}" class="{{'on' if request.endpoint=='available'}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Clips</a>
 <a href="{{url_for('history')}}" class="{{'on' if request.endpoint=='history'}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historique</a>
 <a href="{{url_for('settings')}}" class="{{'on' if request.endpoint=='settings'}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</a>
@@ -480,6 +485,7 @@ def login():
 def menu():
     return page("""<h1>Plus</h1>
 <div class="card" style="display:flex;flex-direction:column;gap:10px">
+<a class="btn" href="{{url_for('ready')}}">📲 Clips à publier</a>
 <a class="btn sec" href="{{url_for('stats')}}">📈 Statistiques (ce qui marche)</a>
 <a class="btn sec" href="{{url_for('trends')}}">🔥 Tendances (ce qui marche chez les clippers)</a>
 <a class="btn sec" href="{{url_for('channels')}}">Chaînes autorisées</a>
@@ -531,6 +537,7 @@ def home():
     q = lambda s, *a: con.execute(s, a).fetchone()[0]
     since = datetime.utcfromtimestamp(time.time() - 86400).isoformat()
     stats = {
+        "ready": q("SELECT COUNT(*) FROM clips WHERE manual='a-publier'"),
         "24h": q("SELECT COUNT(*) FROM clips WHERE status='done' AND updated>=?", since),
         "total": q("SELECT COUNT(*) FROM clips WHERE status='done'"),
         "err": q("SELECT COUNT(*) FROM clips WHERE status='error'"),
@@ -565,8 +572,12 @@ def home():
 <b>La publication continue</b> sur YouTube Shorts et TikTok avec les clips Twitch ; seuls les extraits des rediffs YouTube attendent la fin de la pause.
 Si ça revient souvent : Cookies → Téléchargements YouTube.</div>
 <form method="post" action="{{url_for('youtube_unblock')}}"><input type="hidden" name="csrf" value="{{csrf_token()}}"><button class="sm sec">Réessayer YouTube maintenant</button></form></div>{% endif %}
+{% if (cfg.publish or {}).mode == 'manuel' %}<a href="{{url_for('ready')}}" class="card" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;border-color:{{'var(--acc)' if s.ready else 'var(--line)'}}">
+<div style="font-size:30px">📲</div><div style="flex:1"><b>{{s.ready}} clip(s) à publier</b>
+<div class="mut" style="font-size:13px">Mode manuel : ClipBot prépare, tu publies depuis ton téléphone.</div></div>
+<span class="btn sm">Ouvrir</span></a>{% endif %}
 <div class="grid">
-<div class="card stat"><div class="n">{{s['24h']}} / {{cfg.get('max_posts_per_day',6)}}</div><div class="l">publiés sur 24 h</div></div>
+<div class="card stat"><div class="n">{{s['24h']}} / {{cfg.get('max_posts_per_day',6)}}</div><div class="l">{{ 'préparés' if (cfg.publish or {}).mode == 'manuel' else 'publiés' }} sur 24 h</div></div>
 <div class="card stat"><div class="n">{{s.total}}</div><div class="l">publiés au total</div></div>
 <div class="card stat"><div class="n" style="color:{{'var(--ko)' if s.err else 'inherit'}}">{{s.err}}</div><div class="l">en erreur</div></div>
 <div class="card stat"><div class="n" style="font-size:16px;margin-top:8px">{{'⏸ en pause' if cfg.paused else ('🟢 actif' if active=='active' else '⚪ ' ~ active)}}</div><div class="l">automatique · prochain clip : {{nxt}}{% if (cfg.schedule or {}).mode == 'intervalle' %} · actif {{(cfg.schedule or {}).start_hour or 0}}h-{{(cfg.schedule or {}).end_hour or 24}}h{% endif %}</div></div>
@@ -587,7 +598,7 @@ function tick(){fetch("{{url_for('status')}}",{credentials:"same-origin"}).then(
 tick();setInterval(tick,3000);
 </script>
 {% else %}
-<form method="post" action="{{url_for('run')}}"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="mode" value="normal"><button>▶ Lancer maintenant</button></form>
+<form method="post" action="{{url_for('run')}}"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="mode" value="normal"><button>{{ '▶ Préparer un clip maintenant' if (cfg.publish or {}).mode == 'manuel' else '▶ Lancer maintenant' }}</button></form>
 <form method="post" action="{{url_for('run')}}"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="mode" value="dry"><button class="sec">🧪 Essai sans publier</button></form>
 <form method="post" action="{{url_for('run')}}"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="mode" value="check"><button class="sec">🔑 Vérifier les connexions</button></form>
 {% endif %}
@@ -605,8 +616,9 @@ HISTORY_TABLE = """{% if rows %}<table><tr><th>Date</th><th>Chaîne</th><th>Titr
 <td class="mut">{{ r.updated|heure }}</td>
 <td>{{r.channel}}<div class="mut" style="font-size:12px">{{ 'live (moment fort)' if r.platform == 'twitch-vod' else r.platform }}</div></td>
 <td>{{r.title}}{% if r.error %}<div class="err">{{r.error}}</div>{% endif %}</td>
-<td><span class="b {{r.status or 'new'}}">{{ {'done':'publié','error':'erreur'}.get(r.status, 'en cours') }}</span>{% if r.tries %}<div class="mut" style="font-size:12px">{{r.tries}} essai(s)</div>{% endif %}</td>
-<td>{% if r.youtube_id and r.youtube_id!='navigateur' %}<a href="https://youtube.com/shorts/{{r.youtube_id}}" target="_blank">YouTube</a>{% elif r.youtube_id %}YouTube ✓{% endif %}
+<td>{% if r.manual %}<span class="b {{ 'done' if r.manual == 'publie' else 'new' }}">{{ {'a-publier':'📲 à publier','publie':'publié (toi)','ignore':'ignoré','expire':'expiré'}.get(r.manual, r.manual) }}</span>
+{% else %}<span class="b {{r.status or 'new'}}">{{ {'done':'publié','error':'erreur'}.get(r.status, 'en cours') }}</span>{% endif %}{% if r.tries %}<div class="mut" style="font-size:12px">{{r.tries}} essai(s)</div>{% endif %}</td>
+<td>{% if r.youtube_id and r.youtube_id not in ('navigateur','manuel') %}<a href="https://youtube.com/shorts/{{r.youtube_id}}" target="_blank">YouTube</a>{% elif r.youtube_id %}YouTube ✓{% endif %}
 {% if r.tiktok_id %}<br>TikTok ✓{% endif %}{% if r.instagram_id %}<br>Instagram ✓{% endif %}</td>
 <td><form method="post" action="{{url_for('clip_action')}}" class="row" style="flex:none;gap:4px">
 <input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="sid" value="{{r.source_id}}">
@@ -1284,6 +1296,11 @@ def settings():
             tw["client_id"] = f["tw_id"].strip()
         if f.get("tw_secret"):
             tw["client_secret"] = f["tw_secret"].strip()
+        pub["mode"] = "manuel" if f.get("pub_mode") == "manuel" else "auto"
+        pub["mode_choisi"] = True
+        purl = (f.get("public_url") or "").strip()[:200]
+        if not purl or purl.startswith(("http://", "https://")):
+            cfg.setdefault("web", {})["public_url"] = purl
         for p in ("youtube", "tiktok"):
             pub[p]["enabled"] = f"{p}_on" in f
             pub[p]["method"] = f.get(f"{p}_method", "browser")
@@ -1457,6 +1474,16 @@ En mode créneaux, « 1 clip toutes les » et les heures d'activité ne servent 
 <div><label>Shorts regardés par chaîne</label><input type="number" name="cl_per" min="1" max="50" value="{{cl.per_channel or 10}}"></div></div></div>
 
 <div class="card"><h2 style="margin-top:0">Publication</h2>
+<label style="margin-top:0">Mode de publication</label>
+<select name="pub_mode"><option value="manuel" {{'selected' if pub.mode=='manuel'}}>📲 Manuel : ClipBot prépare, je publie depuis mon téléphone (conseillé)</option>
+<option value="auto" {{'selected' if pub.mode!='manuel'}}>🤖 Automatique : ClipBot publie lui-même</option></select>
+<div class="mut" style="font-size:13px;margin:6px 0 10px">En manuel, tu reçois une notification ntfy à chaque créneau. Page « À publier » :
+« Partager » envoie la vidéo directement dans l'appli TikTok / YouTube / Instagram, et chaque texte se copie d'un tap.
+Les plateformes ne voient plus de robot, et tu peux ajouter un son tendance dans TikTok.</div>
+<label>Adresse de ClipBot pour le lien des notifications (facultatif)</label>
+<input name="public_url" value="{{(cfg.web or {}).public_url or ''}}" placeholder="https://clipbot.leo44.cloud ou http://192.168.1.x:8080">
+<p class="mut" style="font-size:13px;margin:4px 0 14px">Vide = l'adresse « accès depuis l'extérieur » si elle est activée.</p>
+<div class="mut" style="font-size:13px;margin-bottom:6px">Plateformes (en manuel : celles pour lesquelles des textes sont préparés ; en automatique : celles où ClipBot publie)</div>
 {% for p,n in [('youtube','YouTube Shorts'),('tiktok','TikTok')] %}<div class="row" style="margin-bottom:8px">
 <label style="flex:0 0 auto;min-width:200px;margin:0"><input type="checkbox" name="{{p}}_on" style="width:auto" {{'checked' if pub[p].enabled}}> {{n}}</label>
 <select name="{{p}}_method"><option value="browser" {{'selected' if pub[p].method=='browser'}}>via le navigateur</option>
@@ -1651,6 +1678,116 @@ def cookies():
 # Captures, aperçus et logs
 # --------------------------------------------------------------------------
 MEDIA_DIRS = {"screenshots": BASE / "screenshots", "preview": BASE / "preview"}
+READY = BASE / "ready"
+NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,120}$")
+YT_ID_RE = re.compile(r"(?:shorts/|youtu\.be/|[?&]v=)([A-Za-z0-9_-]{11})")
+
+
+@app.route("/a-publier")
+@login_required
+def ready():
+    con = db()
+    rows = con.execute("SELECT * FROM clips WHERE manual='a-publier' ORDER BY updated DESC").fetchall()
+    items = []
+    for r in rows:
+        name = r["ready_file"] or ""
+        if not NAME_RE.match(name) or not (READY / (name + ".mp4")).exists():
+            con.execute("UPDATE clips SET manual='expire' WHERE source_id=?", (r["source_id"],))
+            continue
+        try:
+            info = json.loads((READY / (name + ".json")).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            info = {"title": r["title"]}
+        items.append({"r": r, "name": name, "i": info})
+    con.commit()
+    pub = load_cfg().get("publish") or {}
+    return page("""<h1>📲 À publier</h1>
+{% if pub.mode != 'manuel' %}<p class="err">ClipBot est en mode automatique : rien n'arrivera ici. Change-le dans Réglages → Publication.</p>{% endif %}
+<p class="mut" style="font-size:13px">1) <b>Partager</b> → choisis TikTok, YouTube ou Instagram. 2) Colle le texte copié.
+3) Ajoute un son tendance sur TikTok (volume très bas). 4) Reviens ici et appuie sur <b>J'ai publié</b>.</p>
+{% for it in items %}<div class="card">
+<div class="row" style="align-items:flex-start;gap:16px">
+<video src="{{url_for('ready_file', name=it.name)}}" controls playsinline preload="metadata"
+ style="flex:0 0 220px;max-width:220px;aspect-ratio:9/16;border-radius:10px;background:#000"></video>
+<div style="flex:1 1 300px;min-width:0">
+<div class="mut" style="font-size:12px">{{it.r.updated|heure}} · {{it.i.channel or it.r.channel}}{% if it.i.part %} · Partie {{it.i.part}}{% endif %}</div>
+<div class="row" style="flex:none;margin:8px 0">
+<button type="button" onclick="shareClip(this, '{{url_for('ready_file', name=it.name)}}', '{{it.name}}.mp4')">📤 Partager la vidéo</button>
+<a class="btn sec" href="{{url_for('ready_file', name=it.name, dl=1)}}" download>⬇ Télécharger</a></div>
+{% for key, label in [('tiktok_caption','Légende TikTok'),('title','Titre YouTube'),('description','Description YouTube'),('instagram_caption','Légende Instagram')] %}
+{% if it.i[key] %}<label>{{label}}</label>
+<div style="display:flex;gap:6px;align-items:flex-start"><textarea readonly rows="{{ 4 if key=='description' else 2 }}" style="flex:1">{{it.i[key]}}</textarea>
+<button type="button" class="sm sec" style="flex:none;width:auto" onclick="copyText(this)">📋 Copier</button></div>{% endif %}{% endfor %}
+<form method="post" action="{{url_for('ready_action')}}" style="margin-top:12px">
+<input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="sid" value="{{it.r.source_id}}">
+<div class="row" style="flex:none;gap:14px;margin-bottom:8px">
+{% for p,n in [('tiktok','TikTok'),('youtube','YouTube'),('instagram','Instagram')] %}
+<label style="flex:none;margin:0;color:var(--txt)"><input type="checkbox" name="on_{{p}}" style="width:auto" checked> {{n}}</label>{% endfor %}</div>
+<input name="yt_link" placeholder="Lien du Short YouTube (facultatif : pour les statistiques)">
+<div class="row" style="flex:none;margin-top:8px">
+<button name="a" value="done">✅ J'ai publié</button>
+<button class="sec" name="a" value="skip">Ignorer ce clip</button></div></form>
+</div></div></div>
+{% else %}<div class="card"><p class="mut" style="margin:0">Aucun clip en attente. Le prochain arrivera au prochain créneau
+(ou appuie sur « Préparer un clip maintenant » sur l'accueil).</p></div>{% endfor %}
+<script>
+function copyText(b){
+ const t=b.parentNode.querySelector("textarea");
+ const ok=()=>{const o=b.textContent;b.textContent="✅ Copié";setTimeout(()=>b.textContent=o,1500)};
+ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.value).then(ok,()=>{t.select();document.execCommand("copy");ok()})}
+ else{t.removeAttribute("readonly");t.select();t.setSelectionRange(0,99999);document.execCommand("copy");t.setAttribute("readonly","");ok()}
+}
+async function shareClip(b,url,name){
+ const o=b.textContent;b.textContent="⏳ Préparation…";b.disabled=true;
+ try{
+  const blob=await (await fetch(url,{credentials:"same-origin"})).blob();
+  const file=new File([blob],name,{type:"video/mp4"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]})}
+  else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();
+   alert("Le partage direct n'est pas possible ici (il faut HTTPS sur téléphone) : la vidéo a été téléchargée.")}
+ }catch(e){ if(e.name!=="AbortError") alert("Partage impossible : "+e.message) }
+ b.textContent=o;b.disabled=false;
+}
+</script>""", items=items, pub=pub)
+
+
+@app.route("/a-publier/video/<name>")
+@login_required
+def ready_file(name):
+    if not NAME_RE.match(name):
+        abort(404)
+    return send_from_directory(READY, name + ".mp4", mimetype="video/mp4",
+                               as_attachment=bool(request.args.get("dl")), conditional=True)
+
+
+@app.route("/a-publier/action", methods=["POST"])
+@login_required
+def ready_action():
+    sid, action = request.form.get("sid", ""), request.form.get("a")
+    con = db()
+    row = con.execute("SELECT * FROM clips WHERE source_id=? AND manual='a-publier'", (sid,)).fetchone()
+    if not row:
+        flash("Clip introuvable (déjà traité ?).")
+        return redirect(url_for("ready"))
+    f = request.form
+    if action == "done":
+        m = YT_ID_RE.search(f.get("yt_link", ""))
+        con.execute("UPDATE clips SET manual='publie', youtube_id=?, tiktok_id=?, instagram_id=? WHERE source_id=?",
+                    (m.group(1) if m else ("manuel" if "on_youtube" in f else None),
+                     "manuel" if "on_tiktok" in f else None,
+                     "manuel" if "on_instagram" in f else None, sid))
+        flash("✅ Noté comme publié." + ("" if m else " Astuce : colle le lien du Short pour que ClipBot apprenne de ses vues."))
+    elif action == "skip":
+        con.execute("UPDATE clips SET manual='ignore' WHERE source_id=?", (sid,))
+        flash("Clip ignoré.")
+    else:
+        abort(400)
+    con.commit()
+    name = row["ready_file"] or ""
+    if NAME_RE.match(name):
+        for ext in (".mp4", ".json"):
+            (READY / (name + ext)).unlink(missing_ok=True)
+    return redirect(url_for("ready"))
 
 
 @app.route("/media")

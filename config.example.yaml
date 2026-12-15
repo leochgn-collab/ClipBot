@@ -103,6 +103,10 @@ metadata:
     max_youtube: 5
 
 publish:
+  # auto   = ClipBot publie lui-même (navigateur ou API)
+  # manuel = ClipBot prépare la vidéo + les textes et t'envoie une notification ntfy ;
+  #          tu publies depuis ton téléphone (page « À publier » de l'interface). Moins de risque d'être pris pour un robot.
+  mode: auto
   youtube:
     enabled: true
     method: browser                # browser = via le navigateur | api = API officielle
@@ -161,6 +165,7 @@ ytdlp_cookies: ""                  # cookies.txt si YouTube bloque les télécha
 
 # Interface web (web.py)
 web:
+  public_url: ""                   # adresse de l'interface pour le lien des notifications (ex. https://clipbot.ton-domaine.fr ou http://192.168.1.x:8080)
   external:                        # accès depuis l'extérieur via Zoraxy (Réglages → Accès depuis l'extérieur)
     enabled: false
     domain: clipbot.ton-domaine.fr
