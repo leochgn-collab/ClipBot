@@ -18,6 +18,8 @@ text{font-family:"ReelFont",Inter,"DejaVu Sans",sans-serif}
   <clipPath id="win"><rect x="660" y="560" width="300" height="380" rx="18"/></clipPath>
 </defs>
 <rect width="1080" height="1920" fill="url(#bg)"/>
+<!-- « monde » filmé par une caméra virtuelle (zooms, travellings, transitions) -->
+<g id="world">
 <g id="window">
   <rect x="650" y="550" width="320" height="400" rx="22" fill="#223056"/>
   <g clip-path="url(#win)">
@@ -78,6 +80,8 @@ text{font-family:"ReelFont",Inter,"DejaVu Sans",sans-serif}
 <ellipse id="screenglow" cx="420" cy="1150" rx="380" ry="260" fill="url(#glow)"/>
 <g id="zzz" font-weight="900" fill="#cfe0ff" opacity="0"><text id="z1" x="560" y="760" font-size="64">Z</text><text id="z2" x="610" y="690" font-size="50">z</text><text id="z3" x="650" y="630" font-size="38">z</text></g>
 <g id="panel" filter="url(#sh)" opacity="0"></g>
+<g id="fx"></g>
+</g>
 <g id="title"></g><g id="badge"></g><g id="caps"></g>
 <g id="brand" opacity=".85"></g>
 <rect id="fade" width="1080" height="1920" fill="#0b1222" opacity="0"/>
@@ -262,12 +266,47 @@ const PANELS = {
  },
 };
 
+// Caméra virtuelle : chaque scène a son mouvement (zoom d'impact, travelling vers le panneau, recul…)
+function camera(sc, idx, local, len){
+  const k=clamp(local/len), e=ease(k);
+  const lerp=(a,b,x)=>a+(b-a)*x;
+  let s=1, fx=540, fy=960, rot=0, sx=0, sy=0;
+  if(sc.kind==="hook"){                         // zoom d'impact + petite secousse, puis lente avancée
+    s = local<0.35 ? lerp(1.22,1.04,back(local/0.35)) : lerp(1.04,1.1,ease((local-0.35)/(len-0.35)));
+    fx=420; fy=900;
+    const sh=Math.max(0,1-local/0.4)*10; sx=Math.sin(local*90)*sh; sy=Math.cos(local*70)*sh;
+  } else if(sc.kind==="cta"){                   // on se rapproche du personnage qui salue
+    s=lerp(1.0,1.06,e); fx=540; fy=lerp(960,900,e);
+  } else {
+    const mode=idx%3;
+    if(mode===0){ s=lerp(1.12,1.04,e); fx=lerp(420,640,e); fy=lerp(900,880,e); }      // du perso vers le panneau
+    else if(mode===1){ s=lerp(1.0,1.08,e); fx=640; fy=lerp(980,900,e); rot=lerp(-1.2,0,e); } // avancée douce
+    else { s=lerp(1.1,1.0,e); fx=lerp(640,540,e); fy=900; }                           // recul
+  }
+  // transition d'entrée : glissé rapide, une fois à gauche, une fois à droite
+  if(sc.t0>0 && local<0.3){
+    const d=(idx%2?1:-1), q=1-ease(local/0.3);
+    sx += d*1080*0.55*q; rot += d*3*q;
+  }
+  return `translate(${sx},${sy}) translate(${fx},${fy}) rotate(${rot}) scale(${s}) translate(${-fx},${-fy})`;
+}
+// petite explosion d'étincelles (validation, fichier prêt…)
+function burst(g,x,y,age,col="#f5c518"){
+  if(age<0||age>0.5) return;
+  const a=age/0.5;
+  for(let i=0;i<8;i++){const an=i*Math.PI/4, r1=20+60*a, r2=r1+18*(1-a);
+    el("line",{x1:x+Math.cos(an)*r1,y1:y+Math.sin(an)*r1,x2:x+Math.cos(an)*r2,y2:y+Math.sin(an)*r2,
+      stroke:col,"stroke-width":7*(1-a)+1,"stroke-linecap":"round",opacity:1-a},g);}
+}
 function draw(t){
   const sc=SCENES.find(s=>t>=s.t0&&t<s.t1)||SCENES[SCENES.length-1];
   if(!sc) return;
   window.__cover = sc.kind==="hook";             // accroche : titre en entier dès la 1re image (= miniature)
   const local=t-sc.t0, len=sc.t1-sc.t0;
-  $("fade").setAttribute("opacity", sc.t0>0? clamp(1-local/0.25)*0.9 : 0);
+  const idx=SCENES.indexOf(sc);
+  $("world").setAttribute("transform", camera(sc, idx, local, len));
+  $("fx").innerHTML="";
+  $("fade").setAttribute("opacity", sc.t0>0? clamp(1-local/0.12)*0.5 : 0);
   if(t>DURATION-0.35) $("fade").setAttribute("opacity", clamp((t-(DURATION-0.35))/0.35));
   drawTitle(sc.lines, local);
   drawBadge(sc, local);
@@ -275,23 +314,41 @@ function draw(t){
   const b=$("brand"); b.innerHTML="";
   if(S.brand) el("text",{x:540,y:1700,"text-anchor":"middle","font-size":30,"font-weight":800,fill:"#8b93a1"},b,S.brand);
 
-  const pose=sc.pose||"montre", sleep=pose==="dort";
-  const bob=Math.sin(t*2.4)*(sleep?10:6);
-  $("char").setAttribute("transform",`translate(380,${bob})`);
-  const tilt=pose==="surpris"? -4+Math.sin(t*3)*2 : sleep? 12 : pose==="montre"? 5 : pose==="reflechit"? -8 : Math.sin(t*4)*4;
-  $("head").setAttribute("transform",`rotate(${tilt} 0 1000)`);
-  const blink=!sleep&&t>1.2&&((t%3.1)<0.12);     // pas de clignement sur la miniature
+  const pt0=sc.panel&&sc.panel.type;
+  let pose=sc.pose||"montre";
+  // quand il « fabrique » quelque chose (code, fichier, appli), il tape sur son ordi après avoir montré
+  if(pose==="montre" && ["terminal","fichier","navigateur"].includes(pt0) && local>1.6) pose="tape";
+  if(sc.kind==="cta" && local>len-1.2) pose="fete";
+  const sleep=pose==="dort";
+  // le mot en cours : petit hochement de tête à chaque mot prononcé
+  const ws=sc.words||[]; let wi=-1; for(let i=0;i<ws.length;i++) if(local>=ws[i].s) wi=i;
+  const nod = wi>=0 && talking ? Math.sin(Math.PI*clamp((local-ws[wi].s)/0.22))*(wi%3===0?6:3) : 0;
+  const breath=Math.sin(t*2.4);
+  const jump = sc.kind==="hook" ? -46*Math.sin(Math.PI*clamp(local/0.45)) : pose==="fete" ? -22*Math.abs(Math.sin((local)*7)) : 0;
+  const lean = pose==="montre"? 2.5*ease(local/0.5) : pose==="tape"? -1.5 : 0;
+  $("char").setAttribute("transform",`translate(380,${breath*(sleep?10:5)+jump}) rotate(${lean} 0 1400)`);
+  const tilt=(pose==="surpris"? -4+Math.sin(t*3)*2 : sleep? 12 : pose==="montre"? 5 : pose==="reflechit"? -8 : pose==="tape"? 3 : Math.sin(t*4)*4) + nod*0.4;
+  $("head").setAttribute("transform",`translate(0,${nod}) rotate(${tilt} 0 1000)`);
+  const blink=!sleep&&t>1.2&&((t%3.1)<0.12||(t%7.3)<0.1);
   $("eyesOpen").setAttribute("display",sleep||blink?"none":"inline");
   $("eyesClosed").setAttribute("display",sleep||blink?"inline":"none");
-  const look=pose==="montre"?8:pose==="reflechit"?-6:0;
-  $("pupL").setAttribute("cx",-44+look); $("pupR").setAttribute("cx",52+look);
-  $("pupL").setAttribute("cy",pose==="reflechit"?856:864); $("pupR").setAttribute("cy",pose==="reflechit"?856:864);
-  const raise=pose==="surpris"?-18:sleep?6:pose==="reflechit"?-8:0;
+  // regard : vers le panneau quand il apparaît, vers l'écran de l'ordi quand il tape, sinon vers nous
+  let lx=0, ly=0;
+  if(pt0 && pt0!=="cta" && local>0.25 && local<1.5) lx=11;
+  if(pose==="tape"){ lx=-2; ly=8; }
+  if(pose==="reflechit"){ lx=-6; ly=-8; }
+  lx += Math.sin(t*1.7)*1.5;
+  $("pupL").setAttribute("cx",-44+lx); $("pupR").setAttribute("cx",52+lx);
+  $("pupL").setAttribute("cy",864+ly); $("pupR").setAttribute("cy",864+ly);
+  // sourcils : levés à la surprise et sur les mots forts
+  const strong = wi>=0 && /[!?]|[A-ZÀ-Ü]{3,}/.test(ws[wi].w) ? -10 : 0;
+  const raise=(pose==="surpris"?-18:sleep?6:pose==="reflechit"?-8:pose==="fete"?-14:0)+strong;
   $("browL").setAttribute("transform",`translate(0,${raise})`); $("browR").setAttribute("transform",`translate(0,${pose==="reflechit"?-16:raise})`);
   const open=talking?Math.abs(Math.sin(local*13)):0;
   let m;
   if(sleep) m="M-18,962 Q0,972 18,962";
   else if(pose==="surpris"&&local<1.0) m="M-24,950 Q0,925 24,950 Q24,995 0,995 Q-24,995 -24,950 Z";
+  else if(pose==="fete") m=`M-44,950 Q0,${1000+open*10} 44,950 Q0,962 -44,950 Z`;     // grand sourire
   else m=`M-36,955 Q0,${975+open*28} 36,955 Q0,${962+open*6} -36,955 Z`;
   $("mouth").setAttribute("d",m);
   let ar=0, al=0;
@@ -299,12 +356,16 @@ function draw(t){
   if(pose==="salue") ar=-105+Math.sin(t*9)*18;
   if(pose==="surpris"){ar=-40*ease(local/0.3); al=40*ease(local/0.3);}
   if(pose==="reflechit"){ar=-165*ease(local/0.4);}
+  if(pose==="tape"){ ar=30+Math.sin(t*22)*5; al=-30+Math.sin(t*22+1.7)*5; }        // mains sur le clavier
+  if(pose==="fete"){ ar=-150+Math.sin(t*10)*12; al=150-Math.sin(t*10)*12; }       // les deux bras en l'air
+  if(pose==="dort"){ ar=18; al=-18; }
   $("armRrot").setAttribute("transform",`rotate(${ar})`);
   $("armLrot").setAttribute("transform",`rotate(${al})`);
   $("finger").setAttribute("display",pose==="montre"?"inline":"none");
+  if(pose==="tape") $("screenglow").setAttribute("opacity",0.85+Math.sin(t*15)*0.1);
   $("zzz").setAttribute("opacity",sleep?1:0);
   ["z1","z2","z3"].forEach((z,i)=>$(z).setAttribute("transform",`translate(0,${-((t*40+i*30)%60)})`));
-  $("screenglow").setAttribute("opacity",sleep?0.3:0.75+Math.sin(t*7)*0.05);
+  if(pose!=="tape") $("screenglow").setAttribute("opacity",sleep?0.3:0.75+Math.sin(t*7)*0.05);
   const pt=sc.panel&&sc.panel.type;
   const decor=!pt||pt==="horloge"||pt==="cta";
   $("window").setAttribute("opacity",decor&&TH.win?1:0); $("shelf").setAttribute("opacity",decor&&TH.shelf?1:0);
@@ -314,8 +375,13 @@ function draw(t){
   const pa=back((local-0.15)/0.45);
   p.setAttribute("opacity",pt?clamp(pa*1.4):0);
   if(pt&&PANELS[pt]){
-    const pg=el("g",{transform:`translate(${pt==="cta"?0:(1-pa)*120},0)`},p);
-    PANELS[pt](pg,sc.panel,clamp(local/Math.max(0.5,len-0.8)));
+    const rot=(1-clamp(pa))*7;
+    const pg=el("g",{transform:`translate(${pt==="cta"?0:(1-pa)*120},0) rotate(${pt==="cta"?0:rot} 790 800)`},p);
+    const pk=clamp(local/Math.max(0.5,len-0.8));
+    PANELS[pt](pg,sc.panel,pk);
+    // étincelles au moment où le panneau « réussit » (fichier prêt, tâche faite…)
+    const doneAt={fichier:0.8,horloge:0.8,liste:0.85,navigateur:0.9,terminal:0.85}[pt];
+    if(doneAt) burst($("fx"), pt==="horloge"?985:985, pt==="horloge"?1010:540, (pk-doneAt)*Math.max(0.5,len-0.8));
   }
 }
 window.draw=draw;
