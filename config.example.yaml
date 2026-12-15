@@ -113,6 +113,7 @@ reels:
   enabled: false
   slots: ["13:00", "19:30"]        # heures de Paris
   voice: fr-FR-HenriNeural         # fr-FR-HenriNeural (homme) | fr-FR-RemyMultilingualNeural | fr-FR-DeniseNeural (femme)
+  voice2: fr-FR-DeniseNeural       # 2e voix des sketchs (client, prof, chef…)
   rate: "+8%"                      # vitesse de la voix
   voix: true                       # false = sans voix off (tu ajoutes un son tendance à la publication)
   name: Reels Claude               # nom affiché dans « À publier » et l'historique

@@ -52,7 +52,8 @@ text{font-family:"ReelFont",Inter,"DejaVu Sans",sans-serif}
     <rect x="-36" y="1000" width="72" height="70" rx="20" fill="#c98b62"/>
   </g>
   <g transform="translate(150,1130)"><g id="armRrot"><path d="M0,0 C40,60 60,140 60,230" fill="none" stroke="#f5c518" stroke-width="78" stroke-linecap="round"/>
-    <circle cx="60" cy="250" r="40" fill="#c98b62"/><rect id="finger" x="52" y="272" width="18" height="46" rx="9" fill="#c98b62"/></g></g>
+    <circle cx="60" cy="250" r="40" fill="#c98b62"/><rect id="finger" x="52" y="272" width="18" height="46" rx="9" fill="#c98b62"/>
+    <g id="phone" display="none"><rect x="30" y="200" width="56" height="104" rx="12" fill="#1d1f2b"/><rect x="38" y="212" width="40" height="76" rx="6" fill="#4f6bd8"/></g></g></g>
   <g transform="translate(-150,1130)"><g id="armLrot"><path d="M0,0 C-40,60 -60,140 -60,230" fill="none" stroke="#f5c518" stroke-width="78" stroke-linecap="round"/>
     <circle cx="-60" cy="250" r="40" fill="#c98b62"/></g></g>
   <g id="head">
@@ -136,7 +137,16 @@ function drawTitle(lines,k){
   });
 }
 function drawBadge(sc,k){
-  const g=$("badge"); g.innerHTML=""; if(!sc.step) return;
+  const g=$("badge"); g.innerHTML="";
+  if(sc.kind==="scene"){                            // sketch : « Lundi, 8 h », « Le lendemain… »
+    if(!sc.title) return;
+    const a=back(k/0.4), w=Math.min(1000,sc.title.length*30+80);
+    const gg=el("g",{transform:`translate(540,250) scale(${a})`},g);
+    el("rect",{x:-w/2,y:-58,width:w,height:84,rx:42,fill:"#000",opacity:.55},gg);
+    el("text",{x:0,y:-2,"text-anchor":"middle","font-size":fit(sc.title,48,w-40,0.56),"font-weight":800,fill:"#fff"},gg,sc.title);
+    return;
+  }
+  if(!sc.step) return;
   const a=back(k/0.45);
   const gg=el("g",{transform:`translate(540,300) scale(${a})`},g);
   el("circle",{cx:-400,cy:-30,r:62,fill:"#f5c518"},gg);
@@ -150,6 +160,11 @@ function drawCaps(sc,local){
   const words=sc.words||[]; if(!words.length) return false;
   let idx=0; for(let i=0;i<words.length;i++) if(local>=words[i].s) idx=i;
   const start=Math.floor(idx/4)*4;
+  if(sc.speaker){                                  // sketch : qui parle (« CLIENTE », « PROF »…)
+    const lab=String(sc.speaker).toUpperCase(), w=lab.length*30+50;
+    el("rect",{x:540-w/2,y:1410,width:w,height:56,rx:12,fill:sc.speakerColor||"#3ecf8e"},g);
+    el("text",{x:540,y:1450,"text-anchor":"middle","font-size":38,"font-weight":900,fill:"#fff"},g,lab);
+  }
   const line=el("text",{x:540,y:1530,"text-anchor":"middle","font-size":66,"font-weight":900},g);
   words.slice(start,start+4).forEach((w,i)=>{
     el("tspan",{fill:start+i===idx?"#f5c518":"#fff",stroke:"#000","stroke-width":10,"paint-order":"stroke","stroke-linejoin":"round"},line,(i?" ":"")+w.w);
@@ -320,15 +335,17 @@ function draw(t){
   if(pose==="montre" && ["terminal","fichier","navigateur"].includes(pt0) && local>1.6) pose="tape";
   if(sc.kind==="cta" && local>len-1.2) pose="fete";
   const sleep=pose==="dort";
+  const other=!!sc.speaker && !sc.self;               // quelqu'un d'autre parle : il écoute
   // le mot en cours : petit hochement de tête à chaque mot prononcé
   const ws=sc.words||[]; let wi=-1; for(let i=0;i<ws.length;i++) if(local>=ws[i].s) wi=i;
-  const nod = wi>=0 && talking ? Math.sin(Math.PI*clamp((local-ws[wi].s)/0.22))*(wi%3===0?6:3) : 0;
+  const nod = wi>=0 && talking && !other ? Math.sin(Math.PI*clamp((local-ws[wi].s)/0.22))*(wi%3===0?6:3) : 0;
   const breath=Math.sin(t*2.4);
   const jump = sc.kind==="hook" ? -46*Math.sin(Math.PI*clamp(local/0.45)) : pose==="fete" ? -22*Math.abs(Math.sin((local)*7)) : 0;
-  const lean = pose==="montre"? 2.5*ease(local/0.5) : pose==="tape"? -1.5 : 0;
+  const lean = pose==="montre"? 2.5*ease(local/0.5) : pose==="tape"? -1.5 : pose==="triste"? -3 : pose==="enerve"? 2*Math.sin(t*8) : 0;
   $("char").setAttribute("transform",`translate(380,${breath*(sleep?10:5)+jump}) rotate(${lean} 0 1400)`);
-  const tilt=(pose==="surpris"? -4+Math.sin(t*3)*2 : sleep? 12 : pose==="montre"? 5 : pose==="reflechit"? -8 : pose==="tape"? 3 : Math.sin(t*4)*4) + nod*0.4;
-  $("head").setAttribute("transform",`translate(0,${nod}) rotate(${tilt} 0 1000)`);
+  const tilt=(pose==="surpris"? -4+Math.sin(t*3)*2 : sleep? 12 : pose==="montre"? 5 : pose==="reflechit"? -8 : pose==="tape"? 3
+             : pose==="telephone"? -6 : pose==="triste"? 8 : pose==="enerve"? Math.sin(t*9)*2 : Math.sin(t*4)*4) + nod*0.4;
+  $("head").setAttribute("transform",`translate(0,${nod+(pose==="triste"?14:0)}) rotate(${tilt} 0 1000)`);
   const blink=!sleep&&t>1.2&&((t%3.1)<0.12||(t%7.3)<0.1);
   $("eyesOpen").setAttribute("display",sleep||blink?"none":"inline");
   $("eyesClosed").setAttribute("display",sleep||blink?"inline":"none");
@@ -337,18 +354,24 @@ function draw(t){
   if(pt0 && pt0!=="cta" && local>0.25 && local<1.5) lx=11;
   if(pose==="tape"){ lx=-2; ly=8; }
   if(pose==="reflechit"){ lx=-6; ly=-8; }
+  if(pose==="triste"){ lx=0; ly=10; }
+  if(pose==="telephone" && other){ lx=-8; ly=-3; }
   lx += Math.sin(t*1.7)*1.5;
   $("pupL").setAttribute("cx",-44+lx); $("pupR").setAttribute("cx",52+lx);
   $("pupL").setAttribute("cy",864+ly); $("pupR").setAttribute("cy",864+ly);
   // sourcils : levés à la surprise et sur les mots forts
   const strong = wi>=0 && /[!?]|[A-ZÀ-Ü]{3,}/.test(ws[wi].w) ? -10 : 0;
   const raise=(pose==="surpris"?-18:sleep?6:pose==="reflechit"?-8:pose==="fete"?-14:0)+strong;
-  $("browL").setAttribute("transform",`translate(0,${raise})`); $("browR").setAttribute("transform",`translate(0,${pose==="reflechit"?-16:raise})`);
-  const open=talking?Math.abs(Math.sin(local*13)):0;
+  const bA = pose==="enerve"? 16 : pose==="triste"? -14 : 0;      // sourcils froncés / tristes
+  $("browL").setAttribute("transform",`translate(0,${raise+(pose==="enerve"?6:0)}) rotate(${bA} -50 810)`);
+  $("browR").setAttribute("transform",`translate(0,${(pose==="reflechit"?-16:raise)+(pose==="enerve"?6:0)}) rotate(${-bA} 50 810)`);
+  const open=talking&&!other?Math.abs(Math.sin(local*13)):0;
   let m;
   if(sleep) m="M-18,962 Q0,972 18,962";
   else if(pose==="surpris"&&local<1.0) m="M-24,950 Q0,925 24,950 Q24,995 0,995 Q-24,995 -24,950 Z";
-  else if(pose==="fete") m=`M-44,950 Q0,${1000+open*10} 44,950 Q0,962 -44,950 Z`;     // grand sourire
+  else if(pose==="fete"||pose==="content") m=`M-44,950 Q0,${1000+open*10} 44,950 Q0,962 -44,950 Z`;     // grand sourire
+  else if(pose==="triste") m=`M-30,972 Q0,${948-open*8} 30,972 Q0,${958-open*4} -30,972 Z`;               // bouche à l'envers
+  else if(pose==="enerve") m=`M-30,968 Q0,${952+open*20} 30,968 Q0,${960} -30,968 Z`;
   else m=`M-36,955 Q0,${975+open*28} 36,955 Q0,${962+open*6} -36,955 Z`;
   $("mouth").setAttribute("d",m);
   let ar=0, al=0;
@@ -359,6 +382,11 @@ function draw(t){
   if(pose==="tape"){ ar=30+Math.sin(t*22)*5; al=-30+Math.sin(t*22+1.7)*5; }        // mains sur le clavier
   if(pose==="fete"){ ar=-150+Math.sin(t*10)*12; al=150-Math.sin(t*10)*12; }       // les deux bras en l'air
   if(pose==="dort"){ ar=18; al=-18; }
+  if(pose==="telephone"){ ar=-172+Math.sin(t*2)*2; }                                 // téléphone à l'oreille
+  if(pose==="enerve"){ ar=-60+Math.sin(t*12)*14; al=20; }
+  if(pose==="triste"){ ar=12; al=-12; }
+  if(pose==="content"){ ar=-115+Math.sin(t*6)*8; }
+  $("phone").setAttribute("display",pose==="telephone"?"inline":"none");
   $("armRrot").setAttribute("transform",`rotate(${ar})`);
   $("armLrot").setAttribute("transform",`rotate(${al})`);
   $("finger").setAttribute("display",pose==="montre"?"inline":"none");

@@ -31,7 +31,7 @@ PERSO = BASE / "reels_perso.json"            # tes scripts (ajoutés depuis l'in
 TEMPLATE = BASE / "reels" / "template.html"
 FPS = 30
 PANEL_TYPES = {"liste", "horloge", "chat", "terminal", "fichier", "navigateur"}
-POSES = {"montre", "surpris", "dort", "salue", "reflechit"}
+POSES = {"montre", "surpris", "dort", "salue", "reflechit", "telephone", "triste", "enerve", "content", "tape"}
 THEMES = ["nuit", "jour", "gaming", "coucher", "bureau", "menthe"]    # ambiances (reels/template.html)
 
 
@@ -78,11 +78,13 @@ def check_script(s):
     if not 1 <= len(steps) <= 5:
         return "de 1 à 5 étapes"
     for i, st in enumerate(steps, 1):
-        if not st.get("title") or not st.get("voice"):
+        if (not st.get("title") and s.get("format") != "sketch") or not st.get("voice"):
             return f"étape {i} : « title » et « voice » obligatoires"
         if len(st["voice"]) > 220:
             return f"étape {i} : phrase trop longue (220 caractères max)"
         p = st.get("panel") or {}
+        if s.get("format") == "sketch" and not p:
+            continue                       # sketch : une scène peut n'avoir que le personnage
         if p.get("type") not in PANEL_TYPES:
             return f"étape {i} : panneau inconnu ({p.get('type')}), au choix : {', '.join(sorted(PANEL_TYPES))}"
         if st.get("pose") and st["pose"] not in POSES:
@@ -260,11 +262,19 @@ def build_scenes(cfg, script, work):
     voice, rate = rc.get("voice", "fr-FR-HenriNeural"), rc.get("rate", "+8%")
     parts = [{"kind": "hook", "lines": script["hook"]["lines"], "voice": script["hook"]["voice"],
               "pose": script["hook"].get("pose", "surpris")}]
+    sketch = script.get("format") == "sketch"
     for i, st in enumerate(script["steps"], 1):
+        panel = st.get("panel") or None
+        if sketch:      # mini-histoire : titre de scène, personne qui parle, émotions
+            parts.append({"kind": "scene", "title": st.get("title", ""), "voice": st["voice"], "panel": panel,
+                          "speaker": st.get("speaker"), "self": not st.get("speaker"),
+                          "speakerColor": st.get("speaker_color"), "voix": "autre" if st.get("speaker") else "moi",
+                          "pose": st.get("pose") or "montre"})
+            continue
         parts.append({"kind": "step", "step": str(i), "title": st["title"],
                       "sub": st.get("sub", "" if "claude" in st["title"].lower() else "dans Claude"),
-                      "voice": st["voice"], "panel": st["panel"],
-                      "pose": st.get("pose") or ("dort" if st["panel"]["type"] == "horloge" else "montre")})
+                      "voice": st["voice"], "panel": panel,
+                      "pose": st.get("pose") or ("dort" if panel["type"] == "horloge" else "montre")})
     cta = script["cta"]
     parts.append({"kind": "cta", "lines": cta["lines"], "voice": cta["voice"], "pose": "salue",
                   "panel": {"type": "cta", "word": cta.get("word", "CLAUDE")}})
@@ -276,7 +286,8 @@ def build_scenes(cfg, script, work):
         if with_voice:
             mp3 = work / f"voix{i}.mp3"
             try:
-                words = asyncio.run(_tts_one(text, voice, rate, mp3))
+                v = rc.get("voice2", "fr-FR-DeniseNeural") if p.get("voix") == "autre" else voice
+                words = asyncio.run(_tts_one(text, v, rate, mp3))
                 dur = media_duration(mp3)
                 audio.append(mp3)
             except Exception as e:

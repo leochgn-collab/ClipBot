@@ -1680,5 +1680,276 @@
    "cybersecurite",
    "automatisation"
   ]
+ },
+ {
+  "id": "sketch-stage-mail",
+  "format": "sketch",
+  "genre": "Sketchs",
+  "decor": "jour",
+  "hook": {
+   "lines": [
+    "J'ai failli rater",
+    "MON STAGE",
+    "à cause d'un mail"
+   ],
+   "voice": "J'ai failli rater mon stage à cause d'un mail.",
+   "pose": "triste"
+  },
+  "steps": [
+   {
+    "title": "Lundi, 9 h",
+    "voice": "Bonjour, vous n'avez pas répondu à notre mail de vendredi ?",
+    "pose": "telephone",
+    "speaker": "RECRUTEUSE"
+   },
+   {
+    "title": "",
+    "voice": "Quel mail ? J'en ai trois cents non lus…",
+    "pose": "surpris"
+   },
+   {
+    "title": "Le soir même",
+    "voice": "Alors j'ai branché Claude à ma boîte mail : il me signale chaque message important.",
+    "pose": "montre",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Important",
+     "items": [
+      "Réponse du stage",
+      "Facture",
+      "Message du prof"
+     ]
+    }
+   },
+   {
+    "title": "Une semaine après",
+    "voice": "Merci pour votre réponse rapide, on vous attend lundi !",
+    "pose": "content",
+    "speaker": "RECRUTEUSE"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« MAIL »",
+    "pour le tuto"
+   ],
+   "voice": "Commente MAIL et je te montre comment faire.",
+   "word": "MAIL"
+  },
+  "legende": "J'ai failli rater mon stage à cause d'un mail 😅\n💬 Commente « MAIL » pour le tuto.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "sketch",
+   "humour",
+   "stage",
+   "gmail"
+  ]
+ },
+ {
+  "id": "sketch-expose-demain",
+  "format": "sketch",
+  "genre": "Sketchs",
+  "decor": "coucher",
+  "hook": {
+   "lines": [
+    "Quand le prof",
+    "DIT ÇA",
+    "la veille de l'exposé"
+   ],
+   "voice": "Quand le prof te dit ça la veille de l'exposé…",
+   "pose": "surpris"
+  },
+  "steps": [
+   {
+    "title": "Jeudi, 17 h",
+    "voice": "N'oubliez pas, les exposés, c'est demain matin !",
+    "pose": "surpris",
+    "speaker": "PROF"
+   },
+   {
+    "title": "",
+    "voice": "Demain ?! Mais j'ai rien commencé !",
+    "pose": "enerve"
+   },
+   {
+    "title": "20 h",
+    "voice": "Claude fait la recherche avec les sources, puis il me crée les diapos PowerPoint.",
+    "pose": "montre",
+    "panel": {
+     "type": "fichier",
+     "title": "Présentation",
+     "name": "Expose.pptx",
+     "label": "Diapos prêtes"
+    }
+   },
+   {
+    "title": "Le lendemain",
+    "voice": "Très bon exposé, et bien sourcé en plus !",
+    "pose": "content",
+    "speaker": "PROF"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Enregistre",
+    "CE REEL",
+    "pour ton prochain exposé"
+   ],
+   "voice": "Enregistre cette vidéo pour ton prochain exposé.",
+   "word": "EXPOSÉ"
+  },
+  "legende": "Quand le prof dit ça la veille de l'exposé 😱 Enregistre pour plus tard.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "sketch",
+   "humour",
+   "etudiant",
+   "expose"
+  ]
+ },
+ {
+  "id": "sketch-bug-2h",
+  "format": "sketch",
+  "genre": "Sketchs",
+  "decor": "nuit",
+  "hook": {
+   "lines": [
+    "2 h du matin,",
+    "LE SITE",
+    "est en panne"
+   ],
+   "voice": "Deux heures du matin, et le site est en panne.",
+   "pose": "surpris"
+  },
+  "steps": [
+   {
+    "title": "2 h 03",
+    "voice": "Le site ne marche plus, les clients ne peuvent plus payer !",
+    "pose": "telephone",
+    "speaker": "CHEF"
+   },
+   {
+    "title": "",
+    "voice": "Je ne trouve pas d'où vient le bug…",
+    "pose": "triste"
+   },
+   {
+    "title": "2 h 10",
+    "voice": "J'ouvre Claude Code : il lit les logs, trouve le bug et lance les tests.",
+    "pose": "montre",
+    "panel": {
+     "type": "terminal",
+     "title": "claude code",
+     "lines": [
+      "$ claude",
+      "Analyse des logs…",
+      "Bug : paiement.php",
+      "Correction + tests ✓"
+     ]
+    }
+   },
+   {
+    "title": "2 h 15",
+    "voice": "Ça remarche ! Tu m'as sauvé la nuit.",
+    "pose": "content",
+    "speaker": "CHEF"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« CODE »",
+    "pour le tuto"
+   ],
+   "voice": "Commente CODE et je te fais le tuto.",
+   "word": "CODE"
+  },
+  "legende": "2 h du matin, le site est en panne 😵 Claude Code à la rescousse.\n💬 Commente « CODE ».",
+  "hashtags": [
+   "claude",
+   "ia",
+   "sketch",
+   "humour",
+   "dev",
+   "code"
+  ]
+ },
+ {
+  "id": "sketch-devis-urgent",
+  "format": "sketch",
+  "genre": "Sketchs",
+  "decor": "bureau",
+  "hook": {
+   "lines": [
+    "Le client veut",
+    "SON DEVIS",
+    "dans une heure"
+   ],
+   "voice": "Le client veut son devis dans une heure.",
+   "pose": "surpris"
+  },
+  "steps": [
+   {
+    "title": "14 h",
+    "voice": "Il me faut le devis et le planning avant quinze heures, c'est possible ?",
+    "pose": "telephone",
+    "speaker": "CLIENT"
+   },
+   {
+    "title": "",
+    "voice": "Euh… oui, bien sûr !",
+    "pose": "reflechit"
+   },
+   {
+    "title": "14 h 05",
+    "voice": "Je donne mes tarifs à Claude : il me fait le devis Excel avec tous les calculs.",
+    "pose": "montre",
+    "panel": {
+     "type": "fichier",
+     "title": "Devis",
+     "name": "Devis-client.xlsx",
+     "label": "Calculs faits"
+    }
+   },
+   {
+    "title": "14 h 20",
+    "voice": "Et le planning en document Word, prêt à envoyer.",
+    "pose": "montre",
+    "panel": {
+     "type": "fichier",
+     "title": "Planning",
+     "name": "Planning-projet.docx",
+     "label": "Prêt à envoyer"
+    }
+   },
+   {
+    "title": "14 h 40",
+    "voice": "Parfait, et en avance ! On signe.",
+    "pose": "content",
+    "speaker": "CLIENT"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Tu veux",
+    "MES PROMPTS ?",
+    "Commente « DEVIS »"
+   ],
+   "voice": "Commente DEVIS et je t'envoie mes prompts.",
+   "word": "DEVIS"
+  },
+  "legende": "Le client veut son devis dans une heure 😰 Claude s'en charge.\n💬 Commente « DEVIS ».",
+  "hashtags": [
+   "claude",
+   "ia",
+   "sketch",
+   "humour",
+   "freelance",
+   "excel"
+  ]
  }
 ]
