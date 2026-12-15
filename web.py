@@ -1565,6 +1565,7 @@ def reels_page():
             rc["voice"] = f.get("voice") if f.get("voice") in dict(VOICES) else "fr-FR-RemyMultilingualNeural"
             rc["style"] = f.get("style") if f.get("style") in ("calme", "dynamique", "tres") else "dynamique"
             rc["voix_choisie"] = True
+            rc["theme"] = f.get("theme") if f.get("theme") in ("tech", "claude", "tous") else "tech"
             rc["voix"] = "voix" in f
             rc["name"] = (f.get("name") or "Reels Claude").strip()[:40]
             rc["brand"] = (f.get("brand") or "").strip()[:40]
@@ -1628,8 +1629,10 @@ def reels_page():
     left = len([x for x in scripts if x["id"] not in st.get("used", [])])
     cats = {}
     for x in scripts:                     # rangés par genre de vidéo
-        cats.setdefault(x.get("genre") or ("Mes scripts" if x.get("source") == "perso" else "Astuces Claude"), []).append(x)
-    groups = sorted(cats.items(), key=lambda kv: kv[0] != "Mes scripts")
+        th = "💡 Tech" if x.get("theme") == "tech" else "🤖 Claude"
+        g = "Mes scripts" if x.get("source") == "perso" else f"{th} · {x.get('genre') or 'Astuces'}"
+        cats.setdefault(g, []).append(x)
+    groups = sorted(cats.items(), key=lambda kv: (kv[0] != "Mes scripts", not kv[0].startswith("💡"), kv[0]))
     return page("""<h1>🎞️ Reels animés</h1>
 <p class="mut">Le personnage RedifStream présente un outil de Claude ou un plugin : voix off, animation et sous-titres
 sont faits ici, puis la vidéo arrive dans <a href="{{url_for('ready')}}">📲 À publier</a>.</p>
@@ -1651,6 +1654,8 @@ sont faits ici, puis la vidéo arrive dans <a href="{{url_for('ready')}}">📲 �
 <form method="post" class="card"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="a" value="save">
 <h2 style="margin-top:0">Réglages</h2>
 <label style="color:var(--txt)"><input type="checkbox" name="enabled" style="width:auto" {{'checked' if rc.enabled}}> Créer un reel automatiquement à chaque créneau</label>
+<label>Thème des reels automatiques (et du « au hasard »)</label>
+<select name="theme">{% for v,n in [('tech','💡 Astuces tech du quotidien (pour tout le monde)'),('claude','🤖 Outils de Claude et plugins'),('tous','Les deux')] %}<option value="{{v}}" {{'selected' if (rc.theme or 'tech')==v}}>{{n}}</option>{% endfor %}</select>
 <label>Créneaux (heures de Paris, séparées par des virgules)</label><input name="slots" value="{{ (rc.slots or ['13:00','19:30'])|join(', ') }}">
 <div class="row"><div><label>Voix off</label><select name="voice">{% for v,n in voices %}<option value="{{v}}" {{'selected' if (rc.voice or 'fr-FR-RemyMultilingualNeural')==v}}>{{n}}</option>{% endfor %}</select></div>
 <div><label>Rythme de la voix</label><select name="style">{% for v,n in [('calme','Calme'),('dynamique','Dynamique (conseillé)'),('tres','Très dynamique')] %}<option value="{{v}}" {{'selected' if (rc.style or 'dynamique')==v}}>{{n}}</option>{% endfor %}</select></div>

@@ -132,7 +132,8 @@ function drawTitle(lines,k){
     if(hl){const w=Math.min(1040,ln.length*size*0.7+60);
       el("rect",{x:-w/2,y:-size*0.86,width:w,height:size*1.12,rx:24,fill:"#f5c518",transform:"rotate(-2)"},gg);
       el("text",{x:0,y:0,"text-anchor":"middle","font-size":size,"font-weight":900,fill:"#111"},gg,ln);
-    } else el("text",{x:0,y:0,"text-anchor":"middle","font-size":size,"font-weight":900,fill:TH.dark?"#14203a":"#fff"},gg,ln);
+    } else el("text",{x:0,y:0,"text-anchor":"middle","font-size":size,"font-weight":900,fill:TH.dark?"#14203a":"#fff",
+                      stroke:TH.dark?"#ffffff":"#0b1222","stroke-width":10,"paint-order":"stroke","stroke-linejoin":"round"},gg,ln);
     y+=hl?135:100;
   });
 }
@@ -287,8 +288,8 @@ function camera(sc, idx, local, len){
   const lerp=(a,b,x)=>a+(b-a)*x;
   let s=1, fx=540, fy=960, rot=0, sx=0, sy=0;
   if(sc.kind==="hook"){                         // zoom d'impact + petite secousse, puis lente avancée
-    s = local<0.35 ? lerp(1.22,1.04,back(local/0.35)) : lerp(1.04,1.1,ease((local-0.35)/(len-0.35)));
-    fx=420; fy=900;
+    s = local<0.35 ? lerp(1.14,1.02,back(local/0.35)) : lerp(1.02,1.07,ease((local-0.35)/(len-0.35)));
+    fx=420; fy=560;                              // zoom ancré en haut du décor : rien ne monte sous le titre
     const sh=Math.max(0,1-local/0.4)*10; sx=Math.sin(local*90)*sh; sy=Math.cos(local*70)*sh;
   } else if(sc.kind==="cta"){                   // on se rapproche du personnage qui salue
     s=lerp(1.0,1.06,e); fx=540; fy=lerp(960,900,e);

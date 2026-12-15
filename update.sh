@@ -80,6 +80,9 @@ if not pb.get("mode_choisi"):
     pb["mode"] = "manuel"           # déc. 2026 : passage en mode manuel (tu publies depuis ton téléphone)
     pb["mode_choisi"] = True
 rl = c.setdefault("reels", {})
+if not rl.get("theme_choisi"):
+    rl["theme"] = "tech"                           # déc. 2026 : astuces tech du quotidien
+    rl["theme_choisi"] = True
 if not rl.get("voix_choisie"):
     rl["voice"] = "fr-FR-RemyMultilingualNeural"   # voix plus expressive
     rl["style"] = "dynamique"

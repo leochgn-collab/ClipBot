@@ -112,6 +112,7 @@ publish:
 reels:
   enabled: false
   slots: ["13:00", "19:30"]        # heures de Paris
+  theme: tech                      # tech = astuces tech du quotidien | claude = outils de Claude | tous
   voice: fr-FR-RemyMultilingualNeural   # Rémy (expressif) | fr-FR-HenriNeural | fr-FR-DeniseNeural (femme)
   style: dynamique                 # calme | dynamique | tres (vitesse, ton et rythme de la voix)
   voice2: fr-FR-DeniseNeural       # 2e voix des sketchs (client, prof, chef…)

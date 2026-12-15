@@ -70,7 +70,8 @@
    "astuce",
    "productivite"
   ],
-  "genre": "Top 3 / astuces"
+  "genre": "Top 3 / astuces",
+  "theme": "claude"
  },
  {
   "id": "fichiers",
@@ -134,7 +135,8 @@
    "excel"
   ],
   "genre": "Ce que Claude sait faire",
-  "decor": "bureau"
+  "decor": "bureau",
+  "theme": "claude"
  },
  {
   "id": "claude-code",
@@ -214,7 +216,8 @@
    "code"
   ],
   "genre": "Outils pour coder",
-  "decor": "gaming"
+  "decor": "gaming",
+  "theme": "claude"
  },
  {
   "id": "claude-chrome",
@@ -284,7 +287,8 @@
    "chrome"
   ],
   "genre": "Ce que Claude sait faire",
-  "decor": "jour"
+  "decor": "jour",
+  "theme": "claude"
  },
  {
   "id": "projets",
@@ -353,7 +357,8 @@
    "organisation"
   ],
   "genre": "S'organiser avec Claude",
-  "decor": "coucher"
+  "decor": "coucher",
+  "theme": "claude"
  },
  {
   "id": "memoire",
@@ -424,7 +429,8 @@
    "productivite"
   ],
   "genre": "S'organiser avec Claude",
-  "decor": "menthe"
+  "decor": "menthe",
+  "theme": "claude"
  },
  {
   "id": "plugins-expliques",
@@ -497,7 +503,8 @@
    "plugin"
   ],
   "genre": "Plugins et connecteurs",
-  "decor": "gaming"
+  "decor": "gaming",
+  "theme": "claude"
  },
  {
   "id": "mcp",
@@ -572,7 +579,8 @@
    "dev"
   ],
   "genre": "Outils pour coder",
-  "decor": "nuit"
+  "decor": "nuit",
+  "theme": "claude"
  },
  {
   "id": "recherche",
@@ -640,7 +648,8 @@
    "etudiant"
   ],
   "genre": "Ce que Claude sait faire",
-  "decor": "bureau"
+  "decor": "bureau",
+  "theme": "claude"
  },
  {
   "id": "artifacts",
@@ -710,7 +719,8 @@
    "nocode"
   ],
   "genre": "Ce que Claude sait faire",
-  "decor": "jour"
+  "decor": "jour",
+  "theme": "claude"
  },
  {
   "id": "mode-vocal",
@@ -782,7 +792,8 @@
    "productivite"
   ],
   "genre": "Ce que Claude sait faire",
-  "decor": "coucher"
+  "decor": "coucher",
+  "theme": "claude"
  },
  {
   "id": "taches-a-automatiser",
@@ -849,7 +860,8 @@
    "automatisation"
   ],
   "genre": "Top 3 / astuces",
-  "decor": "nuit"
+  "decor": "nuit",
+  "theme": "claude"
  },
  {
   "id": "pov-300-mails",
@@ -922,7 +934,8 @@
    "astuce",
    "gmail",
    "organisation"
-  ]
+  ],
+  "theme": "claude"
  },
  {
   "id": "jeu-sans-coder",
@@ -990,7 +1003,8 @@
    "astuce",
    "jeuvideo",
    "nocode"
-  ]
+  ],
+  "theme": "claude"
  },
  {
   "id": "expose-une-soiree",
@@ -1059,7 +1073,8 @@
    "astuce",
    "etudiant",
    "expose"
-  ]
+  ],
+  "theme": "claude"
  },
  {
   "id": "erreur-contexte",
@@ -1128,7 +1143,8 @@
    "intelligenceartificielle",
    "astuce",
    "conseil"
-  ]
+  ],
+  "theme": "claude"
  },
  {
   "id": "mythe-pdf-photos",
@@ -1197,7 +1213,8 @@
    "astuce",
    "mythe",
    "etudiant"
-  ]
+  ],
+  "theme": "claude"
  },
  {
   "id": "claude-notion",
@@ -1267,7 +1284,8 @@
    "astuce",
    "notion",
    "organisation"
-  ]
+  ],
+  "theme": "claude"
  },
  {
   "id": "claude-github",
@@ -1337,7 +1355,8 @@
    "astuce",
    "github",
    "dev"
-  ]
+  ],
+  "theme": "claude"
  },
  {
   "id": "creer-son-skill",
@@ -1405,7 +1424,8 @@
    "intelligenceartificielle",
    "astuce",
    "tuto"
-  ]
+  ],
+  "theme": "claude"
  },
  {
   "id": "reviser-quiz",
@@ -1473,7 +1493,8 @@
    "astuce",
    "etudiant",
    "revision"
-  ]
+  ],
+  "theme": "claude"
  },
  {
   "id": "site-perso",
@@ -1545,7 +1566,8 @@
    "astuce",
    "web",
    "dev"
-  ]
+  ],
+  "theme": "claude"
  },
  {
   "id": "avant-apres-excel",
@@ -1610,7 +1632,8 @@
    "intelligenceartificielle",
    "astuce",
    "excel"
-  ]
+  ],
+  "theme": "claude"
  },
  {
   "id": "veille-pendant-sommeil",
@@ -1679,7 +1702,8 @@
    "astuce",
    "cybersecurite",
    "automatisation"
-  ]
+  ],
+  "theme": "claude"
  },
  {
   "id": "sketch-stage-mail",
@@ -1746,7 +1770,8 @@
    "humour",
    "stage",
    "gmail"
-  ]
+  ],
+  "theme": "claude"
  },
  {
   "id": "sketch-expose-demain",
@@ -1809,7 +1834,8 @@
    "humour",
    "etudiant",
    "expose"
-  ]
+  ],
+  "theme": "claude"
  },
  {
   "id": "sketch-bug-2h",
@@ -1876,7 +1902,8 @@
    "humour",
    "dev",
    "code"
-  ]
+  ],
+  "theme": "claude"
  },
  {
   "id": "sketch-devis-urgent",
@@ -1950,6 +1977,1005 @@
    "humour",
    "freelance",
    "excel"
+  ],
+  "theme": "claude"
+ },
+ {
+  "id": "wifi-lent",
+  "theme": "tech",
+  "genre": "Maison connectée",
+  "decor": "jour",
+  "hook": {
+   "lines": [
+    "Ton Wi-Fi",
+    "RAME ?",
+    "3 réflexes"
+   ],
+   "voice": "Ton Wi-Fi rame ? Voici trois réflexes qui changent tout.",
+   "pose": "reflechit"
+  },
+  "steps": [
+   {
+    "title": "Bouge ta box",
+    "voice": "Pose ta box en hauteur, au centre du logement, et jamais enfermée dans un meuble.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Bonne place",
+     "items": [
+      "En hauteur",
+      "Au centre",
+      "Pas dans un meuble",
+      "Loin du micro-ondes"
+     ]
+    },
+    "sub": ""
+   },
+   {
+    "title": "Redémarre-la",
+    "voice": "Redémarre-la de temps en temps : ça règle souvent les lenteurs.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Redémarrage",
+     "items": [
+      "Débrancher",
+      "Attendre 30 secondes",
+      "Rebrancher"
+     ]
+    },
+    "sub": ""
+   },
+   {
+    "title": "Passe en 5 GHz",
+    "voice": "Près de la box, choisis le réseau 5 GHz : il est bien plus rapide.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "Réseaux Wi-Fi",
+     "items": [
+      "MaBox 5 GHz",
+      "MaBox 2,4 GHz"
+     ]
+    },
+    "sub": ""
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Abonne-toi",
+    "POUR PLUS",
+    "d'astuces tech"
+   ],
+   "voice": "Abonne-toi pour une astuce tech par jour.",
+   "word": "WIFI"
+  },
+  "legende": "Ton Wi-Fi rame ? 3 réflexes simples 📶 Enregistre pour plus tard.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "astucetech",
+   "tutoriel",
+   "wifi",
+   "box"
   ]
+ },
+ {
+  "id": "sms-colis-arnaque",
+  "theme": "tech",
+  "genre": "Arnaques",
+  "decor": "coucher",
+  "hook": {
+   "lines": [
+    "Ce SMS",
+    "EST UNE ARNAQUE",
+    "ne clique pas"
+   ],
+   "voice": "Tu as reçu ce SMS ? C'est une arnaque. Ne clique surtout pas.",
+   "pose": "surpris"
+  },
+  "steps": [
+   {
+    "title": "Le faux SMS",
+    "voice": "Un colis bloqué, un petit montant à payer, et un lien : c'est le piège classique.",
+    "panel": {
+     "type": "chat",
+     "title": "SMS",
+     "user": "Votre colis est bloqué, réglez 1,99 € ici",
+     "reply": "Urgence + lien inconnu = arnaque."
+    },
+    "sub": ""
+   },
+   {
+    "title": "Les signes",
+    "voice": "Urgence, petit paiement, lien bizarre, fautes : méfiance.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Les signes",
+     "items": [
+      "C'est urgent",
+      "Petit montant",
+      "Lien inconnu",
+      "Fautes"
+     ]
+    },
+    "sub": "",
+    "pose": "reflechit"
+   },
+   {
+    "title": "Le bon réflexe",
+    "voice": "Ne clique pas, supprime-le, et signale-le en le transférant au 33700.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "À faire",
+     "items": [
+      "Ne pas cliquer",
+      "Transférer au 33700",
+      "Supprimer"
+     ]
+    },
+    "sub": ""
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Partage",
+    "CE REEL",
+    "à tes proches"
+   ],
+   "voice": "Partage cette vidéo à tes proches, surtout à tes grands-parents.",
+   "word": "ARNAQUE"
+  },
+  "legende": "Ce SMS de colis est une arnaque 🚨 Partage à tes proches.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "astucetech",
+   "tutoriel",
+   "arnaque",
+   "securite"
+  ]
+ },
+ {
+  "id": "batterie-telephone",
+  "theme": "tech",
+  "genre": "Téléphone",
+  "decor": "menthe",
+  "hook": {
+   "lines": [
+    "Ta batterie",
+    "NE TIENT PAS",
+    "la journée ?"
+   ],
+   "voice": "Ta batterie ne tient pas la journée ? Fais ces trois réglages.",
+   "pose": "triste"
+  },
+  "steps": [
+   {
+    "title": "Regarde qui consomme",
+    "voice": "Dans les réglages, section Batterie, regarde quelle appli vide ta batterie.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Batterie",
+     "items": [
+      "Réseaux sociaux : 38 %",
+      "Vidéo : 22 %",
+      "GPS : 15 %"
+     ]
+    },
+    "sub": "",
+    "pose": "reflechit"
+   },
+   {
+    "title": "Baisse la luminosité",
+    "voice": "Baisse la luminosité et passe en mode sombre : c'est l'écran qui consomme le plus.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "Écran",
+     "items": [
+      "Mode sombre",
+      "Luminosité auto"
+     ]
+    },
+    "sub": ""
+   },
+   {
+    "title": "Protège la batterie",
+    "voice": "Évite la chaleur et active la recharge optimisée pour ne pas rester à 100 % toute la nuit.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "Recharge",
+     "items": [
+      "Recharge optimisée"
+     ]
+    },
+    "sub": ""
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Enregistre",
+    "CE REEL",
+    "pour ta batterie"
+   ],
+   "voice": "Enregistre cette vidéo, ta batterie te dira merci.",
+   "word": "BATTERIE"
+  },
+  "legende": "Ta batterie ne tient pas la journée ? 🔋 3 réglages à faire.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "astucetech",
+   "tutoriel",
+   "batterie",
+   "smartphone"
+  ]
+ },
+ {
+  "id": "mots-de-passe",
+  "theme": "tech",
+  "genre": "Sécurité",
+  "decor": "nuit",
+  "hook": {
+   "lines": [
+    "Ton mot de passe",
+    "EST NUL",
+    "(sûrement)"
+   ],
+   "voice": "Ton mot de passe est sûrement trop faible. Voici comment te protéger.",
+   "pose": "reflechit"
+  },
+  "steps": [
+   {
+    "title": "Un par site",
+    "voice": "Si tu utilises le même partout, un seul site piraté suffit pour tout perdre.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Le même partout ?",
+     "items": [
+      "Mail",
+      "Réseaux sociaux",
+      "Banque",
+      "Jeux"
+     ]
+    },
+    "sub": "",
+    "pose": "triste"
+   },
+   {
+    "title": "Un gestionnaire",
+    "voice": "Utilise un gestionnaire de mots de passe : il les crée et les retient pour toi.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Gestionnaire",
+     "items": [
+      "Mots de passe uniques",
+      "Remplissage auto",
+      "Un seul à retenir"
+     ]
+    },
+    "sub": ""
+   },
+   {
+    "title": "La double authentification",
+    "voice": "Active la double authentification : même avec ton mot de passe, personne n'entre.",
+    "panel": {
+     "type": "chat",
+     "title": "Connexion",
+     "user": "Code de connexion : 482 913",
+     "reply": "Sans ce code, impossible d'entrer."
+    },
+    "sub": ""
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Partage",
+    "CE REEL",
+    "à un pote"
+   ],
+   "voice": "Partage cette vidéo à quelqu'un qui a le même mot de passe partout.",
+   "word": "SÉCURITÉ"
+  },
+  "legende": "Ton mot de passe est sûrement trop faible 🔐 3 réflexes.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "astucetech",
+   "tutoriel",
+   "securite",
+   "motdepasse"
+  ]
+ },
+ {
+  "id": "copier-texte-photo",
+  "theme": "tech",
+  "genre": "Téléphone",
+  "decor": "jour",
+  "hook": {
+   "lines": [
+    "Copie le texte",
+    "D'UNE PHOTO",
+    "en 2 secondes"
+   ],
+   "voice": "Tu peux copier le texte d'une photo en deux secondes. Regarde.",
+   "pose": "surpris"
+  },
+  "steps": [
+   {
+    "title": "Sur iPhone",
+    "voice": "Ouvre la photo, appuie longuement sur le texte, et copie-le.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "iPhone",
+     "items": [
+      "Ouvrir la photo",
+      "Appui long sur le texte",
+      "Copier"
+     ]
+    },
+    "sub": ""
+   },
+   {
+    "title": "Sur Android",
+    "voice": "Avec Google Lens, touche Texte, sélectionne et copie.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Android",
+     "items": [
+      "Ouvrir Google Lens",
+      "Toucher Texte",
+      "Copier"
+     ]
+    },
+    "sub": ""
+   },
+   {
+    "title": "Bonus : traduire",
+    "voice": "Et tu peux même traduire le texte directement, pratique en voyage.",
+    "panel": {
+     "type": "chat",
+     "title": "Traduction",
+     "user": "Exit only",
+     "reply": "Sortie uniquement"
+    },
+    "sub": "",
+    "pose": "content"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Enregistre",
+    "CETTE ASTUCE",
+    "pour tes cours"
+   ],
+   "voice": "Enregistre cette astuce, elle va te servir.",
+   "word": "TEXTE"
+  },
+  "legende": "Copier le texte d'une photo en 2 secondes 📸 iPhone et Android.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "astucetech",
+   "tutoriel",
+   "iphone",
+   "android"
+  ]
+ },
+ {
+  "id": "pc-lent",
+  "theme": "tech",
+  "genre": "Ordinateur",
+  "decor": "bureau",
+  "hook": {
+   "lines": [
+    "Ton PC",
+    "EST LENT ?",
+    "fais ça"
+   ],
+   "voice": "Ton PC est lent ? Fais ces trois choses avant d'en racheter un.",
+   "pose": "enerve"
+  },
+  "steps": [
+   {
+    "title": "Le démarrage",
+    "voice": "Dans le Gestionnaire des tâches, onglet Démarrage, désactive les programmes inutiles.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "Démarrage",
+     "items": [
+      "Spotify",
+      "Teams",
+      "Steam",
+      "Antivirus"
+     ]
+    },
+    "sub": ""
+   },
+   {
+    "title": "Fais de la place",
+    "voice": "Libère de l'espace : un disque presque plein ralentit tout.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Stockage",
+     "items": [
+      "Vider la corbeille",
+      "Fichiers temporaires",
+      "Téléchargements"
+     ]
+    },
+    "sub": ""
+   },
+   {
+    "title": "Redémarre vraiment",
+    "voice": "Et redémarre-le : l'arrêt classique ne remet pas toujours tout à zéro.",
+    "panel": {
+     "type": "terminal",
+     "title": "Windows",
+     "lines": [
+      "Redémarrage…",
+      "Mises à jour installées ✓",
+      "Démarrage rapide ✓"
+     ]
+    },
+    "sub": "",
+    "pose": "content"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« PC »",
+    "pour la partie 2"
+   ],
+   "voice": "Commente PC et je te donne trois autres astuces.",
+   "word": "PC"
+  },
+  "legende": "Ton PC est lent ? 3 astuces avant d'en racheter un 💻\n💬 Commente « PC ».",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "astucetech",
+   "tutoriel",
+   "windows",
+   "pc"
+  ]
+ },
+ {
+  "id": "partager-wifi",
+  "theme": "tech",
+  "genre": "Maison connectée",
+  "decor": "coucher",
+  "hook": {
+   "lines": [
+    "Partage ton Wi-Fi",
+    "SANS LE CODE",
+    "en un geste"
+   ],
+   "voice": "Arrête de dicter ton mot de passe Wi-Fi. Partage-le en un geste.",
+   "pose": "salue"
+  },
+  "steps": [
+   {
+    "title": "Sur Android",
+    "voice": "Dans les réglages Wi-Fi, touche ton réseau puis Partager : un QR code s'affiche.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Android",
+     "items": [
+      "Réglages Wi-Fi",
+      "Toucher ton réseau",
+      "Partager : QR code"
+     ]
+    },
+    "sub": ""
+   },
+   {
+    "title": "Ton pote le scanne",
+    "voice": "Ton pote scanne le QR code avec son appareil photo, et il est connecté.",
+    "panel": {
+     "type": "chat",
+     "title": "Appareil photo",
+     "user": "QR code détecté",
+     "reply": "Se connecter au réseau MaBox ?"
+    },
+    "sub": ""
+   },
+   {
+    "title": "Sur iPhone",
+    "voice": "Entre iPhone, approche les téléphones : le tien propose de partager le mot de passe.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "iPhone",
+     "items": [
+      "Partager le mot de passe"
+     ]
+    },
+    "sub": ""
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Enregistre",
+    "CETTE ASTUCE",
+    "pour tes invités"
+   ],
+   "voice": "Enregistre cette astuce pour la prochaine fois que tu as des invités.",
+   "word": "WIFI"
+  },
+  "legende": "Partage ton Wi-Fi sans dicter le code 📶 en un geste.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "astucetech",
+   "tutoriel",
+   "wifi",
+   "iphone",
+   "android"
+  ]
+ },
+ {
+  "id": "stockage-plein",
+  "theme": "tech",
+  "genre": "Téléphone",
+  "decor": "menthe",
+  "hook": {
+   "lines": [
+    "Stockage",
+    "PLEIN ?",
+    "libère de la place"
+   ],
+   "voice": "Stockage plein ? Voici où se cachent les gigas.",
+   "pose": "surpris"
+  },
+  "steps": [
+   {
+    "title": "Les vidéos WhatsApp",
+    "voice": "Dans WhatsApp, Réglages, Stockage et données, puis Gérer le stockage : supprime les grosses vidéos.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "WhatsApp",
+     "items": [
+      "Réglages",
+      "Stockage et données",
+      "Gérer le stockage"
+     ]
+    },
+    "sub": ""
+   },
+   {
+    "title": "Les photos en double",
+    "voice": "Supprime les doublons : l'iPhone les regroupe, et l'appli Files de Google les repère sur Android.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Doublons",
+     "items": [
+      "Repérer",
+      "Fusionner",
+      "Supprimer"
+     ]
+    },
+    "sub": ""
+   },
+   {
+    "title": "Les applis oubliées",
+    "voice": "Et désinstalle les applis que tu n'as pas ouvertes depuis des mois.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "Applis",
+     "items": [
+      "Jeu de 2023",
+      "Appli d'un magasin",
+      "Scanner QR"
+     ]
+    },
+    "sub": "",
+    "pose": "content"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Abonne-toi",
+    "POUR PLUS",
+    "d'astuces tech"
+   ],
+   "voice": "Abonne-toi pour une astuce tech par jour.",
+   "word": "STOCKAGE"
+  },
+  "legende": "Stockage plein ? Voilà où se cachent les gigas 📱",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "astucetech",
+   "tutoriel",
+   "stockage",
+   "whatsapp"
+  ]
+ },
+ {
+  "id": "raccourcis-windows",
+  "theme": "tech",
+  "genre": "Ordinateur",
+  "decor": "gaming",
+  "hook": {
+   "lines": [
+    "3 raccourcis",
+    "CLAVIER",
+    "qui changent tout"
+   ],
+   "voice": "Trois raccourcis clavier Windows que tout le monde devrait connaître.",
+   "pose": "montre"
+  },
+  "steps": [
+   {
+    "title": "Windows + V",
+    "voice": "Windows plus V : l'historique de tout ce que tu as copié.",
+    "panel": {
+     "type": "terminal",
+     "title": "Windows + V",
+     "lines": [
+      "Historique du presse-papiers",
+      "1. Adresse mail",
+      "2. Lien du cours",
+      "3. Numéro de commande"
+     ]
+    },
+    "sub": ""
+   },
+   {
+    "title": "Windows + Maj + S",
+    "voice": "Windows, Majuscule, S : une capture d'une partie de l'écran.",
+    "panel": {
+     "type": "fichier",
+     "title": "Capture",
+     "name": "Capture.png",
+     "label": "Copiée"
+    },
+    "sub": ""
+   },
+   {
+    "title": "Ctrl + Maj + T",
+    "voice": "Contrôle, Majuscule, T : rouvre l'onglet que tu viens de fermer par erreur.",
+    "panel": {
+     "type": "navigateur",
+     "url": "Onglet rouvert",
+     "steps": [
+      "Onglet fermé par erreur",
+      "Ctrl + Maj + T",
+      "Onglet de retour"
+     ]
+    },
+    "sub": "",
+    "pose": "content"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« CLAVIER »",
+    "pour la partie 2"
+   ],
+   "voice": "Commente CLAVIER pour trois autres raccourcis.",
+   "word": "CLAVIER"
+  },
+  "legende": "3 raccourcis clavier Windows qui changent tout ⌨️\n💬 Commente « CLAVIER ».",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "astucetech",
+   "tutoriel",
+   "windows",
+   "raccourcis"
+  ]
+ },
+ {
+  "id": "faux-conseiller",
+  "theme": "tech",
+  "genre": "Arnaques",
+  "decor": "nuit",
+  "hook": {
+   "lines": [
+    "Ta banque",
+    "T'APPELLE ?",
+    "attention"
+   ],
+   "voice": "Ta banque t'appelle pour une opération suspecte ? Attention.",
+   "pose": "telephone"
+  },
+  "steps": [
+   {
+    "title": "Le faux conseiller",
+    "voice": "Un faux conseiller te parle d'une fraude et te demande de valider une opération.",
+    "panel": {
+     "type": "chat",
+     "title": "Appel",
+     "user": "Validez vite pour bloquer la fraude",
+     "reply": "Une vraie banque ne demande jamais ça."
+    },
+    "sub": "",
+    "pose": "telephone"
+   },
+   {
+    "title": "Les signes",
+    "voice": "Il te presse, connaît parfois ton nom, et veut un code reçu par SMS.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Les signes",
+     "items": [
+      "Il te presse",
+      "Il demande un code",
+      "Il veut une validation"
+     ]
+    },
+    "sub": "",
+    "pose": "reflechit"
+   },
+   {
+    "title": "Le bon réflexe",
+    "voice": "Raccroche, et rappelle toi-même ta banque avec le numéro au dos de ta carte.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "À faire",
+     "items": [
+      "Raccrocher",
+      "Rappeler ta banque",
+      "Ne rien valider"
+     ]
+    },
+    "sub": ""
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Partage",
+    "CE REEL",
+    "à tes parents"
+   ],
+   "voice": "Partage cette vidéo à tes parents et à tes grands-parents.",
+   "word": "BANQUE"
+  },
+  "legende": "Faux conseiller bancaire : le bon réflexe 🚨 Partage à tes proches.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "astucetech",
+   "tutoriel",
+   "arnaque",
+   "banque"
+  ]
+ },
+ {
+  "id": "localiser-telephone",
+  "theme": "tech",
+  "genre": "Téléphone",
+  "decor": "jour",
+  "hook": {
+   "lines": [
+    "Téléphone",
+    "PERDU ?",
+    "fais ça maintenant"
+   ],
+   "voice": "Si tu perds ton téléphone demain, tu pourras le retrouver ? Vérifie maintenant.",
+   "pose": "triste"
+  },
+  "steps": [
+   {
+    "title": "Active la localisation",
+    "voice": "Vérifie que la fonction Localiser est activée dans les réglages de ton téléphone.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "Réglages",
+     "items": [
+      "Localiser mon téléphone",
+      "Envoyer la dernière position"
+     ]
+    },
+    "sub": ""
+   },
+   {
+    "title": "Retrouve-le",
+    "voice": "Depuis un autre appareil, tu le vois sur une carte et tu peux le faire sonner.",
+    "panel": {
+     "type": "navigateur",
+     "url": "Localiser",
+     "steps": [
+      "Se connecter",
+      "Voir sur la carte",
+      "Faire sonner"
+     ]
+    },
+    "sub": ""
+   },
+   {
+    "title": "En cas de vol",
+    "voice": "En cas de vol, verrouille-le à distance : tes données restent protégées.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "À distance",
+     "items": [
+      "Verrouiller",
+      "Afficher un message",
+      "Effacer si besoin"
+     ]
+    },
+    "sub": "",
+    "pose": "content"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Vérifie",
+    "MAINTENANT",
+    "c'est 10 secondes"
+   ],
+   "voice": "Vérifie maintenant, ça prend dix secondes.",
+   "word": "LOCALISER"
+  },
+  "legende": "Téléphone perdu ? Vérifie ce réglage maintenant 📍",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "astucetech",
+   "tutoriel",
+   "iphone",
+   "android",
+   "securite"
+  ]
+ },
+ {
+  "id": "sketch-mamie-arnaque",
+  "theme": "tech",
+  "genre": "Sketchs",
+  "decor": "coucher",
+  "hook": {
+   "lines": [
+    "Quand mamie",
+    "REÇOIT",
+    "un appel de la banque"
+   ],
+   "voice": "Quand mamie reçoit un appel de la banque…",
+   "pose": "surpris"
+  },
+  "steps": [
+   {
+    "title": "Dimanche, 15 h",
+    "voice": "La banque m'a appelée, ils veulent le code que j'ai reçu par SMS !",
+    "pose": "telephone",
+    "speaker": "MAMIE"
+   },
+   {
+    "title": "",
+    "voice": "Non mamie, surtout pas ! C'est une arnaque !",
+    "pose": "enerve"
+   },
+   {
+    "title": "",
+    "voice": "Ta banque ne te demandera jamais ce code. Raccroche et rappelle le numéro au dos de ta carte.",
+    "pose": "montre",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Le bon réflexe",
+     "items": [
+      "Ne rien donner",
+      "Raccrocher",
+      "Rappeler sa banque"
+     ]
+    }
+   },
+   {
+    "title": "Le lendemain",
+    "voice": "J'ai raccroché, et j'ai prévenu toutes mes copines !",
+    "pose": "content",
+    "speaker": "MAMIE"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Partage",
+    "À TA MAMIE",
+    "ça peut l'aider"
+   ],
+   "voice": "Partage cette vidéo à ta mamie, ça peut lui éviter une arnaque.",
+   "word": "MAMIE"
+  },
+  "legende": "Quand mamie reçoit un appel de la banque 👵📞 Partage-lui cette vidéo.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "astucetech",
+   "tutoriel",
+   "arnaque",
+   "sketch"
+  ],
+  "format": "sketch"
+ },
+ {
+  "id": "sketch-wifi-match",
+  "theme": "tech",
+  "genre": "Sketchs",
+  "decor": "gaming",
+  "hook": {
+   "lines": [
+    "Le Wi-Fi coupe",
+    "EN PLEIN MATCH",
+    "encore…"
+   ],
+   "voice": "Le Wi-Fi qui coupe en plein match, encore…",
+   "pose": "enerve"
+  },
+  "steps": [
+   {
+    "title": "Samedi, 21 h",
+    "voice": "Le Wi-Fi a encore lâché, juste au moment du but !",
+    "pose": "enerve",
+    "speaker": "FRANGINE"
+   },
+   {
+    "title": "",
+    "voice": "Attends, ta box est cachée derrière la télé, dans le meuble ?",
+    "pose": "reflechit"
+   },
+   {
+    "title": "",
+    "voice": "On la met en hauteur, à découvert, et on passe la télé sur le réseau 5 GHz.",
+    "pose": "montre",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Réparation",
+     "items": [
+      "Box en hauteur",
+      "Hors du meuble",
+      "Réseau 5 GHz"
+     ]
+    }
+   },
+   {
+    "title": "Samedi suivant",
+    "voice": "Zéro coupure ! T'es un génie.",
+    "pose": "content",
+    "speaker": "FRANGINE"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Abonne-toi",
+    "POUR PLUS",
+    "d'astuces tech"
+   ],
+   "voice": "Abonne-toi pour une astuce tech par jour.",
+   "word": "WIFI"
+  },
+  "legende": "Le Wi-Fi qui coupe en plein match 😤 La solution en 20 secondes.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "astucetech",
+   "tutoriel",
+   "wifi",
+   "sketch"
+  ],
+  "format": "sketch"
  }
 ]

@@ -135,10 +135,16 @@ def llm_script(cfg, used_ids, topic=None):
     url, model = (llm.get("url") or "").rstrip("/"), llm.get("model") or ""
     if not url or not model:
         return None
-    example = (_load(LIBRARY) or [{}])[0]
+    theme = rcfg(cfg).get("theme", "tech")
+    example = next((x for x in _load(LIBRARY) if x.get("theme", "claude") == (theme if theme != "tous" else "tech")),
+                   (_load(LIBRARY) or [{}])[0])
+    sujet = ("des astuces tech du quotidien utiles à tout le monde (téléphone, ordinateur, Wi-Fi, sécurité, "
+             "arnaques). Ne donne que des astuces exactes et vérifiables, valables aujourd'hui.\n"
+             if theme != "claude" else
+             "les outils de Claude (l'IA d'Anthropic) et ses plugins.\n" + FACTS + "\n")
     prompt = (
-        "Tu écris le script d'un reel Instagram/TikTok de 25 secondes, en français, ton jeune et direct, "
-        "sur les outils de Claude (l'IA d'Anthropic) et ses plugins.\n" + FACTS + "\n\n"
+        "Tu écris le script d'un reel Instagram/TikTok de 25 secondes, en français, ton direct et clair, sur "
+        + sujet + "\n"
         + (f"Sujet imposé : {topic}\n" if topic else "") +
         "Réponds UNIQUEMENT avec un objet JSON au même format que cet exemple"
         + ("" if topic else f", avec un sujet DIFFÉRENT de ceux-ci : {', '.join(used_ids[-30:]) or 'aucun'}") + ".\n"
@@ -184,6 +190,9 @@ def pick_script(cfg, st, only=None):
     s = llm_script(cfg, st.get("used", []))
     if s:
         return s
+    theme = rcfg(cfg).get("theme", "tech")              # thème des reels automatiques
+    if theme in ("tech", "claude"):
+        scripts = [s for s in scripts if s.get("source") == "perso" or s.get("theme", "claude") == theme]
     fresh = [s for s in scripts if s["id"] not in st.get("used", [])]
     if not fresh:
         return None
