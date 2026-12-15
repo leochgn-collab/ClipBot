@@ -79,6 +79,11 @@ pb = c.setdefault("publish", {})
 if not pb.get("mode_choisi"):
     pb["mode"] = "manuel"           # déc. 2026 : passage en mode manuel (tu publies depuis ton téléphone)
     pb["mode_choisi"] = True
+rl = c.setdefault("reels", {})
+if not rl.get("voix_choisie"):
+    rl["voice"] = "fr-FR-RemyMultilingualNeural"   # voix plus expressive
+    rl["style"] = "dynamique"
+    rl["voix_choisie"] = True
 if not v.get("layout_choisi"):
     v["layout"] = "camera"          # nouvelle présentation : caméra du streamer + jeu
 shutil.copy(p, p + ".avant-maj")

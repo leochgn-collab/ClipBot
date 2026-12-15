@@ -1545,7 +1545,7 @@ async function shareClip(b,url,name){
 </script>""", items=items, pub=pub)
 
 
-VOICES = [("fr-FR-HenriNeural", "Henri (homme)"), ("fr-FR-RemyMultilingualNeural", "Rémy (homme)"),
+VOICES = [("fr-FR-RemyMultilingualNeural", "Rémy (homme, expressif)"), ("fr-FR-HenriNeural", "Henri (homme)"),
           ("fr-FR-DeniseNeural", "Denise (femme)"), ("fr-FR-VivienneMultilingualNeural", "Vivienne (femme)")]
 
 
@@ -1562,7 +1562,9 @@ def reels_page():
             import horaires
             rc["enabled"] = "enabled" in f
             rc["slots"] = horaires.parse_slots(f.get("slots")) or ["13:00", "19:30"]
-            rc["voice"] = f.get("voice") if f.get("voice") in dict(VOICES) else "fr-FR-HenriNeural"
+            rc["voice"] = f.get("voice") if f.get("voice") in dict(VOICES) else "fr-FR-RemyMultilingualNeural"
+            rc["style"] = f.get("style") if f.get("style") in ("calme", "dynamique", "tres") else "dynamique"
+            rc["voix_choisie"] = True
             rc["voix"] = "voix" in f
             rc["name"] = (f.get("name") or "Reels Claude").strip()[:40]
             rc["brand"] = (f.get("brand") or "").strip()[:40]
@@ -1650,7 +1652,8 @@ sont faits ici, puis la vidéo arrive dans <a href="{{url_for('ready')}}">📲 �
 <h2 style="margin-top:0">Réglages</h2>
 <label style="color:var(--txt)"><input type="checkbox" name="enabled" style="width:auto" {{'checked' if rc.enabled}}> Créer un reel automatiquement à chaque créneau</label>
 <label>Créneaux (heures de Paris, séparées par des virgules)</label><input name="slots" value="{{ (rc.slots or ['13:00','19:30'])|join(', ') }}">
-<div class="row"><div><label>Voix off</label><select name="voice">{% for v,n in voices %}<option value="{{v}}" {{'selected' if (rc.voice or 'fr-FR-HenriNeural')==v}}>{{n}}</option>{% endfor %}</select></div>
+<div class="row"><div><label>Voix off</label><select name="voice">{% for v,n in voices %}<option value="{{v}}" {{'selected' if (rc.voice or 'fr-FR-RemyMultilingualNeural')==v}}>{{n}}</option>{% endfor %}</select></div>
+<div><label>Rythme de la voix</label><select name="style">{% for v,n in [('calme','Calme'),('dynamique','Dynamique (conseillé)'),('tres','Très dynamique')] %}<option value="{{v}}" {{'selected' if (rc.style or 'dynamique')==v}}>{{n}}</option>{% endfor %}</select></div>
 <div><label>Nom dans « À publier »</label><input name="name" value="{{rc.name or 'Reels Claude'}}"></div></div>
 <label style="color:var(--txt)"><input type="checkbox" name="voix" style="width:auto" {{'checked' if rc.voix is not defined or rc.voix}}> Voix off (décoche : vidéo muette, tu ajoutes un son tendance)</label>
 <label>Petit texte en bas de la vidéo (facultatif)</label><input name="brand" value="{{rc.brand or ''}}" placeholder="@redifstream">

@@ -203,10 +203,14 @@ def _clean_voice(text):
     return re.sub(r"\s+", " ", str(text)).strip()
 
 
-async def _tts_one(text, voice, rate, path):
+# Dynamisme de la voix : vitesse, hauteur, et respiration entre deux scènes
+STYLES = {"calme": ("+0%", "+0Hz", 0.55), "dynamique": ("+15%", "+3Hz", 0.35), "tres": ("+25%", "+6Hz", 0.25)}
+
+
+async def _tts_one(text, voice, rate, path, pitch="+0Hz"):
     import edge_tts
     words = []
-    com = edge_tts.Communicate(text, voice, rate=rate, boundary="WordBoundary")
+    com = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch, boundary="WordBoundary")
     with open(path, "wb") as f:
         async for ch in com.stream():
             if ch["type"] == "audio":
@@ -259,7 +263,8 @@ def caption_words(text, words, dur):
 def build_scenes(cfg, script, work):
     """Voix de chaque scène puis minutage : la scène dure le temps de sa phrase + une respiration."""
     rc = rcfg(cfg)
-    voice, rate = rc.get("voice", "fr-FR-HenriNeural"), rc.get("rate", "+8%")
+    voice = rc.get("voice", "fr-FR-RemyMultilingualNeural")
+    rate, pitch, gap = STYLES.get(rc.get("style", "dynamique"), STYLES["dynamique"])
     parts = [{"kind": "hook", "lines": script["hook"]["lines"], "voice": script["hook"]["voice"],
               "pose": script["hook"].get("pose", "surpris")}]
     sketch = script.get("format") == "sketch"
@@ -287,7 +292,7 @@ def build_scenes(cfg, script, work):
             mp3 = work / f"voix{i}.mp3"
             try:
                 v = rc.get("voice2", "fr-FR-DeniseNeural") if p.get("voix") == "autre" else voice
-                words = asyncio.run(_tts_one(text, v, rate, mp3))
+                words = asyncio.run(_tts_one(text, v, rate, mp3, pitch))
                 dur = media_duration(mp3)
                 audio.append(mp3)
             except Exception as e:
@@ -296,7 +301,7 @@ def build_scenes(cfg, script, work):
                 audio = []
         if not dur:
             dur = max(2.5, len(text) / 15.0)        # ≈ vitesse de lecture des sous-titres
-        length = round(min(9.0, max(3.2, dur + 0.55)), 3)
+        length = round(min(9.0, max(2.6, dur + gap)), 3)
         p.update(t0=round(t, 3), t1=round(t + length, 3), words=caption_words(text, words, dur), audio_dur=dur)
         scenes.append(p)
         t += length

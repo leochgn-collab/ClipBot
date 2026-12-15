@@ -112,9 +112,9 @@ publish:
 reels:
   enabled: false
   slots: ["13:00", "19:30"]        # heures de Paris
-  voice: fr-FR-HenriNeural         # fr-FR-HenriNeural (homme) | fr-FR-RemyMultilingualNeural | fr-FR-DeniseNeural (femme)
+  voice: fr-FR-RemyMultilingualNeural   # Rémy (expressif) | fr-FR-HenriNeural | fr-FR-DeniseNeural (femme)
+  style: dynamique                 # calme | dynamique | tres (vitesse, ton et rythme de la voix)
   voice2: fr-FR-DeniseNeural       # 2e voix des sketchs (client, prof, chef…)
-  rate: "+8%"                      # vitesse de la voix
   voix: true                       # false = sans voix off (tu ajoutes un son tendance à la publication)
   name: Reels Claude               # nom affiché dans « À publier » et l'historique
   brand: ""                        # petit texte en bas de la vidéo (ex. @redifstream)
