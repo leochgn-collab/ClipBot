@@ -71,6 +71,15 @@ Dans l'interface, page **📲 À publier** :
 Les plateformes voient une vraie appli sur un vrai téléphone : plus de signal « robot ».
 Les vidéos non publiées sont effacées au bout de 7 jours. Changer de mode : Réglages → Publication.
 
+## Reels animés (Claude & plugins)
+
+Menu **🎞️ Reels** : le personnage RedifStream présente un outil de Claude ou un plugin (connecteurs, skills,
+Claude Code, MCP…). ClipBot fait la voix off (edge-tts, gratuit), l'animation (Chromium) et les sous-titres,
+puis range la vidéo dans **📲 À publier** avec sa légende. Un reel à chaque créneau choisi.
+- Bibliothèque de 12 scripts (`reels_scripts.json`) ; ajoute les tiens depuis la page (ils passent en premier).
+- Facultatif : ton IA locale (Ollama) écrit un nouveau script à chaque fois.
+- Les reels ne comptent pas dans le rythme des clips de streamers.
+
 ## Mode navigateur (publication publique sans audit) — par défaut
 
 ClipBot ouvre un vrai Chromium (dans un écran virtuel Xvfb) connecté à **ton** compte,

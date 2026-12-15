@@ -19,7 +19,8 @@ if [ -d "$SRC/.git" ]; then
 fi
 
 echo "→ Copie des fichiers…"
-cp "$SRC"/{clipbot.py,horaires.py,analyse.py,web.py,browser_upload.py,run-request.sh,auth_youtube.py,auth_tiktok.py,requirements.txt,config.example.yaml,README.md} "$DIR"/
+cp "$SRC"/{clipbot.py,horaires.py,analyse.py,web.py,browser_upload.py,reels.py,reels_scripts.json,run-request.sh,auth_youtube.py,auth_tiktok.py,requirements.txt,config.example.yaml,README.md} "$DIR"/
+rm -rf "$DIR/reels" && cp -r "$SRC/reels" "$DIR/reels"     # modèle d'animation + polices des reels
 cp "$SRC"/systemd/*.service "$SRC"/systemd/*.timer "$SRC"/systemd/*.path /etc/systemd/system/
 mkdir -p "$DIR"/{assets/fonts,trigger,logs,screenshots,preview,ready,work,secrets}
 
@@ -82,7 +83,8 @@ PY
 
 echo "→ Droits et services…"
 chown -R clipbot:clipbot "$DIR"
-chown -R root:root "$DIR"/venv "$DIR"/*.py "$DIR"/run-request.sh "$DIR"/requirements.txt "$DIR"/config.example.yaml
+chown -R root:root "$DIR"/venv "$DIR"/*.py "$DIR"/run-request.sh "$DIR"/requirements.txt "$DIR"/config.example.yaml "$DIR"/reels "$DIR"/reels_scripts.json
+chmod -R a+rX "$DIR"/reels "$DIR"/reels_scripts.json
 [ -d "$DIR/ms-playwright" ] && chown -R root:root "$DIR/ms-playwright"
 chmod 644 "$DIR"/*.py "$DIR"/run-request.sh
 chmod 700 "$DIR/secrets"; chmod 600 "$DIR"/config.yaml*

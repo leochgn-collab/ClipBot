@@ -7,6 +7,8 @@ case "$MODE" in
          # identifiant de clip : lettres, chiffres, : _ - uniquement
          if [[ "$ID" =~ ^[A-Za-z0-9:_-]{1,120}$ ]]; then ARGS=(--only "$ID"); else exit 1; fi ;;
   dry)   ARGS=(--dry-run -v) ;;
+  reel)  ARGS=(--reel) ;;
+  reeldry) ARGS=(--reel --dry-run) ;;
   check) ARGS=(--check-browser) ;;
   tiktokqr) ARGS=(--tiktok-qr) ;;
   remote:instagram|remote:tiktok|remote:youtube) ARGS=(--remote-login "${MODE#remote:}") ;;

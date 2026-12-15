@@ -106,7 +106,7 @@ class State:
         self.db.commit()
 
     def last_post_time(self):
-        row = self.db.execute("SELECT MAX(updated) FROM clips WHERE status='done'").fetchone()
+        row = self.db.execute("SELECT MAX(updated) FROM clips WHERE status='done' AND platform!='reel'").fetchone()
         if not row or not row[0]:
             return None
         t = datetime.fromisoformat(row[0])
@@ -114,16 +114,16 @@ class State:
 
     def last_post_by_channel(self):
         return {r[0].lower(): r[1] for r in self.db.execute(
-            "SELECT channel, MAX(updated) FROM clips WHERE status='done' GROUP BY channel") if r[0]}
+            "SELECT channel, MAX(updated) FROM clips WHERE status='done' AND platform!='reel' GROUP BY channel") if r[0]}
 
     def posted_since(self, since_utc):
-        return self.db.execute("SELECT COUNT(*) FROM clips WHERE status='done' AND updated>=?",
+        return self.db.execute("SELECT COUNT(*) FROM clips WHERE status='done' AND platform!='reel' AND updated>=?",
                                (since_utc.isoformat(),)).fetchone()[0]
 
     def posted_last_24h(self):
         since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
         return self.db.execute(
-            "SELECT COUNT(*) FROM clips WHERE status='done' AND updated>=?", (since,)
+            "SELECT COUNT(*) FROM clips WHERE status='done' AND platform!='reel' AND updated>=?", (since,)
         ).fetchone()[0]
 
 
@@ -2860,7 +2860,8 @@ def order_candidates(cfg, state, candidates, max_tries=3):
         last_by_channel = state.last_post_by_channel()
         out.sort(key=lambda c: last_by_channel.get(c["channel"].lower(), ""))
     # Variété : un extrait du même live que la dernière vidéo publiée passe après les autres
-    last = state.db.execute("SELECT source_id FROM clips WHERE status='done' ORDER BY updated DESC LIMIT 1").fetchone()
+    last = state.db.execute("SELECT source_id FROM clips WHERE status='done' AND platform!='reel' "
+                            "ORDER BY updated DESC LIMIT 1").fetchone()
     if last and str(last[0]).startswith("vod:"):
         same = str(last[0]).rsplit(":", 1)[0] + ":"
         out.sort(key=lambda c: c["source_id"].startswith(same))
@@ -3160,6 +3161,7 @@ def main():
     ap.add_argument("--tiktok-qr", action="store_true", help="connexion TikTok par QR code (depuis l'interface)")
     ap.add_argument("--remote-login", choices=["instagram", "tiktok", "youtube"],
                     help="navigateur à distance pour se connecter (depuis l'interface)")
+    ap.add_argument("--reel", action="store_true", help="fabrique un reel animé maintenant (Réglages → Reels animés)")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
     from logging.handlers import RotatingFileHandler
@@ -3243,6 +3245,16 @@ def _main_body(args):
         finally:
             s.close()
         return
+    import reels
+    if args.reel:
+        progress("Reel animé")
+        reels.make_reel(cfg, dry_run=args.dry_run)
+        return
+    if not args.dry_run and not args.only and not args.force:
+        try:
+            reels.maybe_make(cfg)          # reel animé si c'est l'heure d'un de ses créneaux
+        except Exception as e:             # un reel raté ne bloque jamais les clips
+            log.warning("Reel animé : %s", e)
     run(cfg, dry_run=args.dry_run, only=args.only, force=args.force)
 
 

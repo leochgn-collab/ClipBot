@@ -1,0 +1,824 @@
+[
+ {
+  "id": "3-fonctions-cachees",
+  "hook": {
+   "lines": [
+    "3 fonctions de",
+    "CLAUDE",
+    "que personne n'utilise"
+   ],
+   "voice": "Tu utilises Claude juste pour discuter ? Tu rates le meilleur. Voici trois fonctions que presque personne n'utilise."
+  },
+  "steps": [
+   {
+    "title": "Les connecteurs",
+    "voice": "Un : les connecteurs. Relie Claude à tes mails, ton Drive ou Notion, et il va chercher l'info tout seul.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "Connecteurs",
+     "items": [
+      "Mail",
+      "Drive",
+      "Notion",
+      "Agenda"
+     ]
+    }
+   },
+   {
+    "title": "Les skills",
+    "voice": "Deux : les skills. Apprends-lui une tâche une seule fois, il la refait toujours pareil.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Skill : Mon rapport",
+     "items": [
+      "Lire mes notes",
+      "Résumer en 5 points",
+      "Mettre en forme",
+      "Envoyer le PDF"
+     ],
+     "footer": "✓ Refait à l'identique"
+    }
+   },
+   {
+    "title": "Les tâches planifiées",
+    "voice": "Trois : les tâches planifiées. Il bosse chaque matin à l'heure que tu choisis, même pendant que tu dors.",
+    "panel": {
+     "type": "horloge",
+     "title": "Tâche planifiée",
+     "from": "06:00",
+     "to": "07:00",
+     "done": "Résumé du matin prêt"
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« CLAUDE »",
+    "pour la partie 2"
+   ],
+   "voice": "Commente CLAUDE et je te montre les meilleurs plugins dans la partie deux.",
+   "word": "CLAUDE"
+  },
+  "legende": "3 fonctions de Claude que presque personne n'utilise 🤯 Tu connaissais laquelle ?\n💬 Commente « CLAUDE » pour la partie 2.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "productivite"
+  ]
+ },
+ {
+  "id": "fichiers",
+  "hook": {
+   "lines": [
+    "Claude crée",
+    "TES FICHIERS",
+    "à ta place"
+   ],
+   "voice": "Arrête de copier-coller les réponses de Claude. Il peut créer tes fichiers directement."
+  },
+  "steps": [
+   {
+    "title": "Excel",
+    "voice": "Demande-lui un budget : il te rend un vrai fichier Excel, avec les formules.",
+    "panel": {
+     "type": "fichier",
+     "title": "Fichier créé",
+     "name": "Budget-2027.xlsx",
+     "label": "Formules incluses"
+    }
+   },
+   {
+    "title": "PowerPoint",
+    "voice": "Un exposé à faire ? Il crée les diapos, prêtes à présenter.",
+    "panel": {
+     "type": "fichier",
+     "title": "Présentation",
+     "name": "Expose-reseaux.pptx",
+     "label": "12 diapos prêtes"
+    }
+   },
+   {
+    "title": "Word et PDF",
+    "voice": "Un CV ou une lettre de motivation ? Il te sort le document Word ou PDF.",
+    "panel": {
+     "type": "fichier",
+     "title": "Document",
+     "name": "Lettre-motivation.pdf",
+     "label": "Prêt à envoyer"
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Abonne-toi",
+    "POUR LA SUITE",
+    "d'astuces Claude"
+   ],
+   "voice": "Abonne-toi, je te montre une nouvelle astuce Claude chaque jour.",
+   "word": "ABONNÉ"
+  },
+  "legende": "Claude peut créer tes fichiers Excel, PowerPoint et PDF 📂 Tu le savais ?",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "productivite",
+   "excel"
+  ]
+ },
+ {
+  "id": "claude-code",
+  "hook": {
+   "lines": [
+    "Claude peut",
+    "CODER",
+    "à ta place"
+   ],
+   "voice": "Claude peut coder à ta place, directement dans ton terminal. Ça s'appelle Claude Code."
+  },
+  "steps": [
+   {
+    "title": "Claude Code",
+    "voice": "Tu le lances dans ton terminal, et il lit tout ton projet avant de toucher quoi que ce soit.",
+    "panel": {
+     "type": "terminal",
+     "title": "terminal",
+     "lines": [
+      "$ claude",
+      "Lecture du projet…",
+      "42 fichiers analysés ✓",
+      "> Ajoute un mode sombre",
+      "3 fichiers modifiés ✓"
+     ]
+    }
+   },
+   {
+    "title": "Il corrige les bugs",
+    "voice": "Il lance les tests, trouve les erreurs et les corrige tout seul.",
+    "panel": {
+     "type": "terminal",
+     "title": "tests",
+     "lines": [
+      "$ npm test",
+      "2 tests échoués",
+      "Correction en cours…",
+      "$ npm test",
+      "Tous les tests réussis ✓"
+     ]
+    }
+   },
+   {
+    "title": "Il fait le commit",
+    "voice": "Et à la fin, il peut même écrire le commit pour toi.",
+    "panel": {
+     "type": "terminal",
+     "title": "git",
+     "lines": [
+      "$ git status",
+      "3 fichiers modifiés",
+      "Commit : mode sombre ✓",
+      "Prêt à envoyer ✓"
+     ]
+    },
+    "pose": "montre"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« CODE »",
+    "pour le tuto"
+   ],
+   "voice": "Commente CODE et je te fais le tuto pour l'installer.",
+   "word": "CODE"
+  },
+  "legende": "Claude Code : l'IA qui code dans ton terminal 💻\n💬 Commente « CODE » pour le tuto d'installation.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "productivite",
+   "dev",
+   "code"
+  ]
+ },
+ {
+  "id": "claude-chrome",
+  "hook": {
+   "lines": [
+    "Claude peut",
+    "CLIQUER",
+    "à ta place"
+   ],
+   "voice": "Claude peut cliquer à ta place dans ton navigateur. Oui, vraiment."
+  },
+  "steps": [
+   {
+    "title": "Claude in Chrome",
+    "voice": "Avec l'extension Claude in Chrome, il agit directement dans ton navigateur.",
+    "panel": {
+     "type": "navigateur",
+     "url": "chrome://extensions",
+     "steps": [
+      "Installer l'extension",
+      "Se connecter",
+      "Ouvrir le panneau Claude"
+     ]
+    }
+   },
+   {
+    "title": "Il fait les tâches",
+    "voice": "Il ouvre les pages, clique et remplit les formulaires pour toi.",
+    "panel": {
+     "type": "navigateur",
+     "url": "exemple.fr/inscription",
+     "steps": [
+      "Ouvrir la page",
+      "Remplir le formulaire",
+      "Vérifier les infos"
+     ]
+    }
+   },
+   {
+    "title": "Tu gardes la main",
+    "voice": "Et pour les actions importantes, il te demande avant d'agir.",
+    "panel": {
+     "type": "chat",
+     "title": "Claude in Chrome",
+     "user": "Envoie le formulaire",
+     "reply": "Je te le montre d'abord : tu confirmes avant l'envoi ?"
+    },
+    "pose": "reflechit"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« CHROME »",
+    "pour le lien"
+   ],
+   "voice": "Commente CHROME et je t'explique comment l'installer.",
+   "word": "CHROME"
+  },
+  "legende": "Claude dans ton navigateur 🖱️ il clique et remplit à ta place.\n💬 Commente « CHROME ».",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "productivite",
+   "chrome"
+  ]
+ },
+ {
+  "id": "projets",
+  "hook": {
+   "lines": [
+    "Range tes",
+    "CONVERSATIONS",
+    "comme un pro"
+   ],
+   "voice": "Tes conversations avec Claude sont en bazar ? Utilise les Projets."
+  },
+  "steps": [
+   {
+    "title": "Un projet par sujet",
+    "voice": "Crée un projet par sujet : tes cours, ton stage, ton serveur.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Mes projets",
+     "items": [
+      "Cours de réseau",
+      "Stage",
+      "Serveur maison",
+      "Révisions"
+     ]
+    }
+   },
+   {
+    "title": "Tes fichiers",
+    "voice": "Ajoute tes documents au projet une seule fois : Claude s'en sert dans chaque conversation.",
+    "panel": {
+     "type": "fichier",
+     "title": "Fichiers du projet",
+     "name": "Cours-chapitre-3.pdf",
+     "label": "Ajouté au projet"
+    }
+   },
+   {
+    "title": "Des consignes fixes",
+    "voice": "Et donne-lui des consignes qui s'appliquent à tout le projet.",
+    "panel": {
+     "type": "chat",
+     "title": "Instructions du projet",
+     "user": "Réponds toujours en 5 points",
+     "reply": "Compris, pour toutes les conversations de ce projet."
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Enregistre",
+    "CE REEL",
+    "pour plus tard"
+   ],
+   "voice": "Enregistre cette vidéo pour t'organiser plus tard.",
+   "word": "PROJET"
+  },
+  "legende": "Les Projets de Claude : fini le bazar dans tes conversations 🗂️ Enregistre pour plus tard.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "productivite",
+   "organisation"
+  ]
+ },
+ {
+  "id": "memoire",
+  "hook": {
+   "lines": [
+    "Claude se",
+    "SOUVIENT",
+    "de toi"
+   ],
+   "voice": "Tu savais que Claude peut se souvenir de toi d'une conversation à l'autre ?"
+  },
+  "steps": [
+   {
+    "title": "La mémoire",
+    "voice": "Avec la mémoire, il retient ton contexte : tes projets, tes préférences.",
+    "panel": {
+     "type": "chat",
+     "title": "Claude",
+     "user": "On reprend mon site ?",
+     "reply": "Oui ! On en était au formulaire de contact."
+    }
+   },
+   {
+    "title": "Les anciennes discussions",
+    "voice": "Il peut aussi retrouver une ancienne conversation pour reprendre où tu t'étais arrêté.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Recherche",
+     "items": [
+      "Site de révision",
+      "Budget vacances",
+      "Exposé réseau"
+     ]
+    },
+    "pose": "reflechit"
+   },
+   {
+    "title": "Tu gardes le contrôle",
+    "voice": "Et tu peux tout voir, modifier ou désactiver dans les réglages.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "Réglages",
+     "items": [
+      "Mémoire",
+      "Anciennes discussions"
+     ]
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Tu l'as",
+    "ACTIVÉE ?",
+    "Dis-le en com"
+   ],
+   "voice": "Tu l'as déjà activée ? Dis-le en commentaire.",
+   "word": "OUI"
+  },
+  "legende": "Claude a une mémoire 🧠 et tu peux la régler comme tu veux. Tu l'as activée ?",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "productivite"
+  ]
+ },
+ {
+  "id": "plugins-expliques",
+  "hook": {
+   "lines": [
+    "Les plugins",
+    "CLAUDE",
+    "expliqués en 20 s"
+   ],
+   "voice": "Les plugins de Claude, expliqués en vingt secondes."
+  },
+  "steps": [
+   {
+    "title": "Un pack d'outils",
+    "voice": "Un plugin regroupe des skills, des commandes et des connecteurs prêts à l'emploi.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Dans un plugin",
+     "items": [
+      "Skills",
+      "Commandes",
+      "Connecteurs",
+      "Agents"
+     ]
+    }
+   },
+   {
+    "title": "Un métier, un plugin",
+    "voice": "Il en existe pour la vente, le juridique, la finance ou le marketing.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "Plugins",
+     "items": [
+      "Vente",
+      "Juridique",
+      "Finance",
+      "Marketing"
+     ]
+    }
+   },
+   {
+    "title": "Crée le tien",
+    "voice": "Et tu peux créer le tien, pour que Claude travaille exactement comme toi.",
+    "panel": {
+     "type": "fichier",
+     "title": "Mon plugin",
+     "name": "mon-plugin.zip",
+     "label": "Plugin prêt"
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« PLUGIN »",
+    "pour ma sélection"
+   ],
+   "voice": "Commente PLUGIN et je te montre ma sélection.",
+   "word": "PLUGIN"
+  },
+  "legende": "Les plugins de Claude expliqués en 20 secondes 🔌\n💬 Commente « PLUGIN » pour ma sélection.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "productivite",
+   "plugin"
+  ]
+ },
+ {
+  "id": "mcp",
+  "hook": {
+   "lines": [
+    "C'est quoi le",
+    "MCP",
+    "de Claude ?"
+   ],
+   "voice": "Tout le monde parle du MCP. Mais c'est quoi, exactement ?"
+  },
+  "steps": [
+   {
+    "title": "Une prise universelle",
+    "voice": "Le MCP, c'est un standard ouvert pour brancher Claude sur n'importe quel outil.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "Serveurs MCP",
+     "items": [
+      "GitHub",
+      "Slack",
+      "Notion",
+      "Base de données"
+     ]
+    }
+   },
+   {
+    "title": "Pas que pour Claude",
+    "voice": "Il a été créé par Anthropic, et d'autres IA l'utilisent aussi.",
+    "panel": {
+     "type": "chat",
+     "title": "MCP",
+     "user": "Ça marche qu'avec Claude ?",
+     "reply": "Non, c'est un standard ouvert : d'autres IA l'utilisent aussi."
+    },
+    "pose": "reflechit"
+   },
+   {
+    "title": "Crée ton serveur",
+    "voice": "Avec un peu de code, tu crées ton propre serveur MCP pour tes outils.",
+    "panel": {
+     "type": "terminal",
+     "title": "mon-serveur-mcp",
+     "lines": [
+      "$ npm init",
+      "Outil : meteo ajouté",
+      "Serveur MCP lancé ✓",
+      "Claude connecté ✓"
+     ]
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« MCP »",
+    "pour le tuto"
+   ],
+   "voice": "Commente MCP et je te montre comment créer le tien.",
+   "word": "MCP"
+  },
+  "legende": "Le MCP expliqué simplement 🔌 la prise universelle des IA.\n💬 Commente « MCP » pour le tuto.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "productivite",
+   "mcp",
+   "dev"
+  ]
+ },
+ {
+  "id": "recherche",
+  "hook": {
+   "lines": [
+    "Claude fait",
+    "TES RECHERCHES",
+    "à ta place"
+   ],
+   "voice": "Tu passes des heures à chercher sur Google ? Laisse Claude le faire."
+  },
+  "steps": [
+   {
+    "title": "La recherche web",
+    "voice": "Il cherche sur le web et te répond avec des infos à jour.",
+    "panel": {
+     "type": "chat",
+     "title": "Claude",
+     "user": "Quoi de neuf en cybersécurité ?",
+     "reply": "Voici les nouveautés de la semaine, avec les liens."
+    }
+   },
+   {
+    "title": "Le mode Recherche",
+    "voice": "Le mode Recherche lit des dizaines de sources et te rend un rapport complet.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Recherche",
+     "items": [
+      "Trouver les sources",
+      "Lire les pages",
+      "Comparer les infos",
+      "Écrire le rapport"
+     ]
+    }
+   },
+   {
+    "title": "Avec les sources",
+    "voice": "Et chaque info a sa source, pour vérifier toi-même.",
+    "panel": {
+     "type": "fichier",
+     "title": "Rapport",
+     "name": "Rapport-recherche.pdf",
+     "label": "Sources incluses"
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Enregistre",
+    "CE REEL",
+    "pour tes exposés"
+   ],
+   "voice": "Enregistre cette vidéo pour ton prochain exposé.",
+   "word": "RECHERCHE"
+  },
+  "legende": "Claude fait tes recherches, avec les sources 🔎 Parfait pour les exposés.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "productivite",
+   "etudiant"
+  ]
+ },
+ {
+  "id": "artifacts",
+  "hook": {
+   "lines": [
+    "Claude crée",
+    "DES APPLIS",
+    "en une phrase"
+   ],
+   "voice": "Tu peux créer une appli en une phrase avec Claude. Sans coder."
+  },
+  "steps": [
+   {
+    "title": "Les artifacts",
+    "voice": "Demande un mini-site ou un outil : il le crée, et tu peux l'utiliser direct.",
+    "panel": {
+     "type": "navigateur",
+     "url": "claude.ai",
+     "steps": [
+      "« Fais-moi un quiz »",
+      "Création de l'appli",
+      "Quiz prêt à jouer"
+     ]
+    }
+   },
+   {
+    "title": "Tu modifies en parlant",
+    "voice": "Tu veux changer un truc ? Tu lui dis, il modifie.",
+    "panel": {
+     "type": "chat",
+     "title": "Claude",
+     "user": "Mets le fond en jaune",
+     "reply": "C'est fait ! J'ai aussi agrandi les boutons."
+    }
+   },
+   {
+    "title": "Tu le partages",
+    "voice": "Ensuite, tu le partages avec un simple lien.",
+    "panel": {
+     "type": "navigateur",
+     "url": "lien de partage",
+     "steps": [
+      "Copier le lien",
+      "Envoyer à tes potes",
+      "Ils l'utilisent"
+     ]
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« APPLI »",
+    "pour des idées"
+   ],
+   "voice": "Commente APPLI et je te donne dix idées d'applis à créer.",
+   "word": "APPLI"
+  },
+  "legende": "Une appli en une phrase avec Claude ⚡ sans coder.\n💬 Commente « APPLI » pour des idées.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "productivite",
+   "nocode"
+  ]
+ },
+ {
+  "id": "mode-vocal",
+  "hook": {
+   "lines": [
+    "Parle à",
+    "CLAUDE",
+    "avec ta voix"
+   ],
+   "voice": "Tu peux parler à Claude avec ta voix, comme au téléphone."
+  },
+  "steps": [
+   {
+    "title": "Le mode vocal",
+    "voice": "Dans l'appli mobile, tu discutes avec Claude à voix haute.",
+    "panel": {
+     "type": "chat",
+     "title": "Mode vocal",
+     "user": "Explique-moi le DNS",
+     "reply": "Imagine un annuaire qui traduit les noms de sites en adresses."
+    }
+   },
+   {
+    "title": "Même en voiture",
+    "voice": "Il marche même en voiture avec CarPlay.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "Où l'utiliser",
+     "items": [
+      "Téléphone",
+      "CarPlay",
+      "Casque"
+     ]
+    }
+   },
+   {
+    "title": "Mains libres",
+    "voice": "Parfait pour réviser ou réfléchir à voix haute en marchant.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Idées",
+     "items": [
+      "Réviser un cours",
+      "Préparer un oral",
+      "Trouver des idées"
+     ]
+    },
+    "pose": "reflechit"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Tu l'as",
+    "DÉJÀ TESTÉ ?",
+    "Dis-le en com"
+   ],
+   "voice": "Tu l'as déjà testé ? Dis-le en commentaire.",
+   "word": "OUI"
+  },
+  "legende": "Parle à Claude avec ta voix 🎙️ même en voiture. Tu l'as testé ?",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "productivite"
+  ]
+ },
+ {
+  "id": "taches-a-automatiser",
+  "hook": {
+   "lines": [
+    "3 tâches à",
+    "AUTOMATISER",
+    "avec Claude"
+   ],
+   "voice": "Trois tâches à automatiser avec Claude, pour gagner du temps chaque jour."
+  },
+  "steps": [
+   {
+    "title": "Résumé du matin",
+    "voice": "Un : chaque matin, il te fait le résumé de tes mails et de ton agenda.",
+    "panel": {
+     "type": "horloge",
+     "title": "Tous les jours",
+     "from": "06:45",
+     "to": "07:00",
+     "done": "Résumé prêt"
+    }
+   },
+   {
+    "title": "Veille de ton sujet",
+    "voice": "Deux : il surveille les nouveautés de ton sujet préféré et te fait un point.",
+    "panel": {
+     "type": "horloge",
+     "title": "Veille",
+     "from": "08:15",
+     "to": "08:30",
+     "done": "3 nouveautés trouvées"
+    }
+   },
+   {
+    "title": "Bilan de la semaine",
+    "voice": "Trois : le dimanche soir, il prépare le bilan de ta semaine.",
+    "panel": {
+     "type": "horloge",
+     "title": "Chaque dimanche",
+     "from": "17:45",
+     "to": "18:00",
+     "day": "Dim.",
+     "done": "Bilan envoyé"
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« AUTO »",
+    "pour la partie 2"
+   ],
+   "voice": "Commente AUTO pour trois autres idées.",
+   "word": "AUTO"
+  },
+  "legende": "3 tâches à automatiser avec Claude ⏰ il bosse pendant que tu dors.\n💬 Commente « AUTO » pour la partie 2.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "intelligenceartificielle",
+   "astuce",
+   "productivite",
+   "automatisation"
+  ]
+ }
+]

@@ -395,13 +395,13 @@ pre{background:#0a0c10;border:1px solid var(--line);border-radius:8px;padding:12
 }
 </style></head><body>
 {% if session.ok %}<nav><b>🎬 ClipBot</b>
-{% for p,l in [('home','Tableau de bord'),('ready','📲 À publier'),('available',"File d'attente"),('history','Historique'),('stats','Statistiques'),('channels','Chaînes'),('settings','Réglages'),('cookies','Cookies'),('media','Captures'),('logs','Logs')] %}
+{% for p,l in [('home','Tableau de bord'),('ready','📲 À publier'),('reels_page','🎞️ Reels'),('available',"File d'attente"),('history','Historique'),('stats','Statistiques'),('channels','Chaînes'),('settings','Réglages'),('cookies','Cookies'),('media','Captures'),('logs','Logs')] %}
 <a href="{{url_for(p)}}" class="{{'on' if request.endpoint==p}}">{{l}}</a>{% endfor %}
 <form class="r" method="post" action="{{url_for('logout')}}" style="margin-left:auto"><input type="hidden" name="csrf" value="{{csrf_token()}}"><button class="sec sm">Déconnexion</button></form></nav>{% endif %}
 <main>{% for m in get_flashed_messages() %}<div class="flash">{{m}}</div>{% endfor %}
 {{ body|safe }}</main>
 {% if session.ok %}<nav class="tabbar" aria-label="Menu">
-{% set more = request.endpoint in ('menu','security','stats','trends','channels','cookies','media','logs','tiktok_login','remote_login') %}
+{% set more = request.endpoint in ('menu','reels_page','security','stats','trends','channels','cookies','media','logs','tiktok_login','remote_login') %}
 <a href="{{url_for('home')}}" class="{{'on' if request.endpoint in ('home','ready')}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>
 <a href="{{url_for('available')}}" class="{{'on' if request.endpoint=='available'}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Clips</a>
 <a href="{{url_for('history')}}" class="{{'on' if request.endpoint=='history'}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historique</a>
@@ -486,6 +486,7 @@ def menu():
     return page("""<h1>Plus</h1>
 <div class="card" style="display:flex;flex-direction:column;gap:10px">
 <a class="btn" href="{{url_for('ready')}}">📲 Clips à publier</a>
+<a class="btn sec" href="{{url_for('reels_page')}}">🎞️ Reels animés (Claude &amp; plugins)</a>
 <a class="btn sec" href="{{url_for('stats')}}">📈 Statistiques (ce qui marche)</a>
 <a class="btn sec" href="{{url_for('trends')}}">🔥 Tendances (ce qui marche chez les clippers)</a>
 <a class="btn sec" href="{{url_for('channels')}}">Chaînes autorisées</a>
@@ -546,13 +547,13 @@ def home():
     cfg = load_cfg()
     active, nxt = timer_info()
     sch = cfg.get("schedule") or {}
-    last_done = con.execute("SELECT MAX(updated) FROM clips WHERE status='done'").fetchone()[0]
+    last_done = con.execute("SELECT MAX(updated) FROM clips WHERE status='done' AND platform!='reel'").fetchone()[0]
     if sch.get("mode", "creneaux") == "creneaux":
         import horaires
         from datetime import timezone
 
         def since(dt):
-            return con.execute("SELECT COUNT(*) FROM clips WHERE status='done' AND updated>=?",
+            return con.execute("SELECT COUNT(*) FROM clips WHERE status='done' AND platform!='reel' AND updated>=?",
                                (dt.isoformat(),)).fetchone()[0]
         lp = None
         if last_done:
@@ -645,7 +646,7 @@ def run():
         start_job("one:" + sid)
         flash("Publication de ce clip lancée ! Suis l'avancement ici.")
     else:
-        start_job(mode if mode in ("dry", "check") else "normal")
+        start_job(mode if mode in ("dry", "check", "reel", "reeldry") else "normal")
         flash("Lancé ! Suis l'avancement dans « Logs ».")
     return redirect(url_for("logs"))
 
@@ -1710,7 +1711,7 @@ def ready():
 <video src="{{url_for('ready_file', name=it.name)}}" controls playsinline preload="metadata"
  style="flex:0 0 220px;max-width:220px;aspect-ratio:9/16;border-radius:10px;background:#000"></video>
 <div style="flex:1 1 300px;min-width:0">
-<div class="mut" style="font-size:12px">{{it.r.updated|heure}} · {{it.i.channel or it.r.channel}}{% if it.i.part %} · Partie {{it.i.part}}{% endif %}</div>
+<div class="mut" style="font-size:12px">{% if it.r.platform == 'reel' %}<span class="b new">🎞️ reel animé</span> {% endif %}{{it.r.updated|heure}} · {{it.i.channel or it.r.channel}}{% if it.i.part %} · Partie {{it.i.part}}{% endif %}</div>
 <div class="row" style="flex:none;margin:8px 0">
 <button type="button" onclick="shareClip(this, '{{url_for('ready_file', name=it.name)}}', '{{it.name}}.mp4')">📤 Partager la vidéo</button>
 <a class="btn sec" href="{{url_for('ready_file', name=it.name, dl=1)}}" download>⬇ Télécharger</a></div>
@@ -1749,6 +1750,105 @@ async function shareClip(b,url,name){
  b.textContent=o;b.disabled=false;
 }
 </script>""", items=items, pub=pub)
+
+
+VOICES = [("fr-FR-HenriNeural", "Henri (homme)"), ("fr-FR-RemyMultilingualNeural", "Rémy (homme)"),
+          ("fr-FR-DeniseNeural", "Denise (femme)"), ("fr-FR-VivienneMultilingualNeural", "Vivienne (femme)")]
+
+
+@app.route("/reels", methods=["GET", "POST"])
+@login_required
+def reels_page():
+    import reels
+    cfg = load_cfg()
+    rc = cfg.setdefault("reels", {})
+    if request.method == "POST":
+        f = request.form
+        a = f.get("a")
+        if a == "save":
+            import horaires
+            rc["enabled"] = "enabled" in f
+            rc["slots"] = horaires.parse_slots(f.get("slots")) or ["13:00", "19:30"]
+            rc["voice"] = f.get("voice") if f.get("voice") in dict(VOICES) else "fr-FR-HenriNeural"
+            rc["voix"] = "voix" in f
+            rc["name"] = (f.get("name") or "Reels Claude").strip()[:40]
+            rc["brand"] = (f.get("brand") or "").strip()[:40]
+            url = (f.get("llm_url") or "").strip()[:200]
+            rc["llm"] = {"url": url if url.startswith(("http://", "https://")) else "",
+                         "model": (f.get("llm_model") or "").strip()[:80]}
+            save_cfg(cfg)
+            flash("Réglages des reels enregistrés.")
+        elif a == "add":
+            try:
+                new = json.loads(f.get("script") or "")
+                new = new if isinstance(new, list) else [new]
+            except ValueError as e:
+                flash(f"❌ Script illisible (JSON) : {e}")
+                return redirect(url_for("reels_page"))
+            errs = [f"{x.get('id', '?') if isinstance(x, dict) else '?'} : {reels.check_script(x)}"
+                    for x in new if reels.check_script(x)]
+            if errs:
+                flash("❌ " + " ; ".join(errs))
+                return redirect(url_for("reels_page"))
+            mine = [x for x in reels._load(reels.PERSO) if x.get("id") not in {n["id"] for n in new}]
+            reels.PERSO.write_text(json.dumps(mine + new, ensure_ascii=False, indent=1), encoding="utf-8")
+            flash(f"✅ {len(new)} script(s) ajouté(s) : ils passeront en premier.")
+        elif a == "del":
+            sid = f.get("id", "")
+            mine = [x for x in reels._load(reels.PERSO) if x.get("id") != sid]
+            reels.PERSO.write_text(json.dumps(mine, ensure_ascii=False, indent=1), encoding="utf-8")
+            flash("Script supprimé.")
+        elif a == "reuse":
+            st = reels.load_state(cfg)
+            st["used"] = [u for u in st.get("used", []) if u != f.get("id")]
+            reels.save_state(cfg, st)
+            flash("Ce script pourra resservir.")
+        return redirect(url_for("reels_page"))
+    st = reels.load_state(cfg)
+    scripts = reels.all_scripts()
+    example = json.dumps((reels._load(reels.LIBRARY) or [{}])[0], ensure_ascii=False, indent=1)
+    left = len([x for x in scripts if x["id"] not in st.get("used", [])])
+    return page("""<h1>🎞️ Reels animés</h1>
+<p class="mut">Le personnage RedifStream présente un outil de Claude ou un plugin : voix off, animation et sous-titres
+sont faits ici, puis la vidéo arrive dans <a href="{{url_for('ready')}}">📲 À publier</a>.</p>
+<div class="card"><div class="row" style="flex:none">
+<form method="post" action="{{url_for('run')}}"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="mode" value="reel"><button>🎞️ Créer un reel maintenant</button></form>
+<form method="post" action="{{url_for('run')}}"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="mode" value="reeldry"><button class="sec">🧪 Essai (dans Captures)</button></form>
+</div><p class="mut" style="font-size:13px;margin:8px 0 0">Un reel prend 2 à 5 minutes à fabriquer. {{left}} script(s) neuf(s) en réserve{% if (rc.llm or {}).url %}, et ton IA locale en écrit de nouveaux{% endif %}.</p></div>
+
+<form method="post" class="card"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="a" value="save">
+<h2 style="margin-top:0">Réglages</h2>
+<label style="color:var(--txt)"><input type="checkbox" name="enabled" style="width:auto" {{'checked' if rc.enabled}}> Créer un reel automatiquement à chaque créneau</label>
+<label>Créneaux (heures de Paris, séparées par des virgules)</label><input name="slots" value="{{ (rc.slots or ['13:00','19:30'])|join(', ') }}">
+<div class="row"><div><label>Voix off</label><select name="voice">{% for v,n in voices %}<option value="{{v}}" {{'selected' if (rc.voice or 'fr-FR-HenriNeural')==v}}>{{n}}</option>{% endfor %}</select></div>
+<div><label>Nom dans « À publier »</label><input name="name" value="{{rc.name or 'Reels Claude'}}"></div></div>
+<label style="color:var(--txt)"><input type="checkbox" name="voix" style="width:auto" {{'checked' if rc.voix is not defined or rc.voix}}> Voix off (décoche : vidéo muette, tu ajoutes un son tendance)</label>
+<label>Petit texte en bas de la vidéo (facultatif)</label><input name="brand" value="{{rc.brand or ''}}" placeholder="@redifstream">
+<h2>IA locale (facultatif)</h2>
+<p class="mut" style="font-size:13px">Avec Ollama, ClipBot fait écrire un nouveau script à chaque reel. Sans, il prend la bibliothèque.
+Relis toujours le texte avant de publier : une petite IA peut se tromper sur les fonctions de Claude.</p>
+<div class="row"><div><label>Adresse d'Ollama</label><input name="llm_url" value="{{(rc.llm or {}).url or ''}}" placeholder="http://192.168.1.x:11434"></div>
+<div><label>Modèle</label><input name="llm_model" value="{{(rc.llm or {}).model or ''}}" placeholder="qwen2.5:7b"></div></div>
+<br><button>Enregistrer</button></form>
+
+<div class="card"><h2 style="margin-top:0">Scripts</h2>
+<table><tr><th>Sujet</th><th>Source</th><th>État</th><th></th></tr>
+{% for x in scripts %}<tr><td><b>{{x.hook.lines|join(' ')}}</b><div class="mut" style="font-size:12px">{% for s in x.steps %}{{loop.index}}. {{s.title}} {% endfor %}</div></td>
+<td class="mut">{{ 'toi' if x.source == 'perso' else 'bibliothèque' }}</td>
+<td>{% if x.id in used %}<span class="b done">fait</span>{% else %}<span class="b new">en réserve</span>{% endif %}</td>
+<td><form method="post" class="row" style="flex:none;gap:4px"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{x.id}}">
+{% if x.id in used %}<button class="sm sec" name="a" value="reuse">Refaire</button>{% endif %}
+{% if x.source == 'perso' %}<button class="sm ko" name="a" value="del">Supprimer</button>{% endif %}</form></td></tr>{% endfor %}</table></div>
+
+<form method="post" class="card"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="a" value="add">
+<h2 style="margin-top:0">Ajouter un script</h2>
+<p class="mut" style="font-size:13px">Colle un script au format JSON (comme l'exemple). Tu peux demander à Claude :
+« écris-moi un script de reel ClipBot sur … au format suivant ». Panneaux : liste, horloge, chat, terminal, fichier, navigateur.
+Poses : montre, surpris, dort, salue, reflechit.</p>
+<textarea name="script" rows="10" placeholder='{"id": "mon-sujet", ...}'></textarea>
+<details style="margin-top:8px"><summary class="mut">Voir l'exemple</summary><pre>{{example}}</pre></details>
+<br><button>Ajouter</button></form>""", rc=rc, scripts=scripts, used=set(st.get("used", [])), voices=VOICES,
+                example=example, left=left)
 
 
 @app.route("/a-publier/video/<name>")

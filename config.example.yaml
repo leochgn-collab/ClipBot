@@ -141,6 +141,20 @@ publish:
     #   tiktok:
     #     post_button: "button[data-e2e='post_video_button']"
 
+# Reels animés : le personnage RedifStream présente des outils de Claude et des plugins.
+# Une vidéo par créneau, rangée dans « À publier » (voix off gratuite edge-tts + animation + sous-titres).
+reels:
+  enabled: false
+  slots: ["13:00", "19:30"]        # heures de Paris
+  voice: fr-FR-HenriNeural         # fr-FR-HenriNeural (homme) | fr-FR-RemyMultilingualNeural | fr-FR-DeniseNeural (femme)
+  rate: "+8%"                      # vitesse de la voix
+  voix: true                       # false = sans voix off (tu ajoutes un son tendance à la publication)
+  name: Reels Claude               # nom affiché dans « À publier » et l'historique
+  brand: ""                        # petit texte en bas de la vidéo (ex. @redifstream)
+  llm:                             # facultatif : ton IA locale (Ollama) écrit de nouveaux scripts
+    url: ""                        # ex. http://192.168.1.50:11434
+    model: ""                      # ex. qwen2.5:7b
+
 ntfy:
   url: https://ntfy.example.fr     # ton serveur ntfy
   topic: clipbot
