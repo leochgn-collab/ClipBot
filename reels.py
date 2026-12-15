@@ -126,7 +126,7 @@ FACTS = """Fonctions de Claude que tu peux citer (n'invente rien d'autre) :
 - Mode vocal dans l'appli mobile."""
 
 
-def llm_script(cfg, used_ids):
+def llm_script(cfg, used_ids, topic=None):
     """Demande un nouveau script à ton IA locale (Ollama). Renvoie None si pas réglé ou raté."""
     llm = rcfg(cfg).get("llm") or {}
     url, model = (llm.get("url") or "").rstrip("/"), llm.get("model") or ""
@@ -136,8 +136,9 @@ def llm_script(cfg, used_ids):
     prompt = (
         "Tu écris le script d'un reel Instagram/TikTok de 25 secondes, en français, ton jeune et direct, "
         "sur les outils de Claude (l'IA d'Anthropic) et ses plugins.\n" + FACTS + "\n\n"
-        "Réponds UNIQUEMENT avec un objet JSON au même format que cet exemple, avec un sujet DIFFÉRENT "
-        f"de ceux-ci : {', '.join(used_ids[-30:]) or 'aucun'}.\n"
+        + (f"Sujet imposé : {topic}\n" if topic else "") +
+        "Réponds UNIQUEMENT avec un objet JSON au même format que cet exemple"
+        + ("" if topic else f", avec un sujet DIFFÉRENT de ceux-ci : {', '.join(used_ids[-30:]) or 'aucun'}") + ".\n"
         "Règles : « id » en minuscules avec tirets ; hook.lines = 3 lignes courtes (la 2e en MAJUSCULES, 1 à 2 mots) ; "
         "3 étapes ; chaque « voice » fait moins de 130 caractères ; panneaux possibles : "
         "liste (items, style « coches » ou « interrupteurs »), horloge (from, to, done), chat (user, reply), "
@@ -163,8 +164,18 @@ def llm_script(cfg, used_ids):
     return s
 
 
+def topic_file(cfg):
+    return resolve(cfg.get("work_dir", "work")) / "reel_sujet.txt"
+
+
 def pick_script(cfg, st, only=None):
     scripts = all_scripts()
+    if only == "sujet":                  # sujet libre écrit dans l'interface : l'IA locale écrit le script
+        try:
+            topic = topic_file(cfg).read_text(encoding="utf-8").strip()[:300]
+        except OSError:
+            topic = ""
+        return llm_script(cfg, st.get("used", []), topic or None) if topic else None
     if only:
         return next((s for s in scripts if s["id"] == only), None)
     s = llm_script(cfg, st.get("used", []))
@@ -355,6 +366,15 @@ def make_reel(cfg, only=None, dry_run=False):
     import clipbot
     st = load_state(cfg)
     script = pick_script(cfg, st, only)
+    if not script and only == "sujet":
+        msg = ("Sujet libre impossible : il faut ton IA locale (Ollama) réglée dans la page Reels, "
+               "ou ajoute le script toi-même.")
+        log.warning(msg)
+        clipbot.notify(cfg, "🎞️ Reels : sujet libre impossible", msg, 4, ["warning"])
+        return None
+    if not script and only:
+        log.warning("Script de reel « %s » introuvable.", only)
+        return None
     if not script:
         msg = "Plus de script de reel neuf : ajoute des idées dans Réglages → Reels animés (ou règle ton IA locale)."
         log.warning(msg)

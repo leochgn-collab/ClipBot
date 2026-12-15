@@ -1798,6 +1798,29 @@ def reels_page():
             mine = [x for x in reels._load(reels.PERSO) if x.get("id") != sid]
             reels.PERSO.write_text(json.dumps(mine, ensure_ascii=False, indent=1), encoding="utf-8")
             flash("Script supprimé.")
+        elif a == "make":
+            if job_running() or (BASE / "trigger" / "request").exists():
+                flash("Un passage est déjà en cours, réessaie dans quelques minutes.")
+                return redirect(url_for("logs"))
+            choice = f.get("choice", "")
+            if choice == "sujet":
+                topic = (f.get("topic") or "").strip()[:300]
+                if not topic:
+                    flash("Écris le sujet du reel.")
+                    return redirect(url_for("reels_page"))
+                if not (rc.get("llm") or {}).get("url"):
+                    flash("❌ Le sujet libre a besoin de ton IA locale (Ollama), à régler plus bas.")
+                    return redirect(url_for("reels_page"))
+                tf = reels.topic_file(cfg)
+                tf.parent.mkdir(parents=True, exist_ok=True)
+                tf.write_text(topic, encoding="utf-8")
+                start_job("reel:sujet")
+            elif choice in {x["id"] for x in reels.all_scripts()}:
+                start_job("reel:" + choice)
+            else:
+                start_job("reel")
+            flash("🎞️ Reel en fabrication (2 à 5 min) : il arrivera dans « À publier ».")
+            return redirect(url_for("logs"))
         elif a == "reuse":
             st = reels.load_state(cfg)
             st["used"] = [u for u in st.get("used", []) if u != f.get("id")]
@@ -1808,13 +1831,27 @@ def reels_page():
     scripts = reels.all_scripts()
     example = json.dumps((reels._load(reels.LIBRARY) or [{}])[0], ensure_ascii=False, indent=1)
     left = len([x for x in scripts if x["id"] not in st.get("used", [])])
+    cats = {}
+    for x in scripts:                     # rangés par genre de vidéo
+        cats.setdefault(x.get("genre") or ("Mes scripts" if x.get("source") == "perso" else "Astuces Claude"), []).append(x)
+    groups = sorted(cats.items(), key=lambda kv: kv[0] != "Mes scripts")
     return page("""<h1>🎞️ Reels animés</h1>
 <p class="mut">Le personnage RedifStream présente un outil de Claude ou un plugin : voix off, animation et sous-titres
 sont faits ici, puis la vidéo arrive dans <a href="{{url_for('ready')}}">📲 À publier</a>.</p>
-<div class="card"><div class="row" style="flex:none">
-<form method="post" action="{{url_for('run')}}"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="mode" value="reel"><button>🎞️ Créer un reel maintenant</button></form>
-<form method="post" action="{{url_for('run')}}"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="mode" value="reeldry"><button class="sec">🧪 Essai (dans Captures)</button></form>
-</div><p class="mut" style="font-size:13px;margin:8px 0 0">Un reel prend 2 à 5 minutes à fabriquer. {{left}} script(s) neuf(s) en réserve{% if (rc.llm or {}).url %}, et ton IA locale en écrit de nouveaux{% endif %}.</p></div>
+<form method="post" class="card"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="a" value="make">
+<h2 style="margin-top:0">🎬 Créer un reel maintenant</h2>
+<label>Quelle vidéo ?</label>
+<select name="choice" id="choice" onchange="document.getElementById('topic').style.display=this.value=='sujet'?'block':'none'">
+<option value="">🎲 Au hasard (un sujet pas encore fait)</option>
+{% for g, items in groups %}<optgroup label="{{g}}">{% for x in items %}
+<option value="{{x.id}}">{{x.hook.lines|join(' ')}}{{ ' ✓ déjà fait' if x.id in used }}</option>{% endfor %}</optgroup>{% endfor %}
+<option value="sujet">✍️ Sujet libre (écrit par ton IA locale){{ '' if (rc.llm or {}).url else ' : à régler plus bas' }}</option>
+</select>
+<div id="topic" style="display:none"><label>Ton sujet</label>
+<input name="topic" maxlength="300" placeholder="ex. 3 plugins Claude pour les étudiants en BTS SIO"></div>
+<div class="row" style="flex:none;margin-top:12px"><button>🎞️ Créer ce reel</button></div>
+<p class="mut" style="font-size:13px;margin:8px 0 0">2 à 5 minutes de fabrication, puis la vidéo arrive dans « À publier ». {{left}} sujet(s) pas encore fait(s).</p></form>
+<div class="card"><form method="post" action="{{url_for('run')}}"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="mode" value="reeldry"><button class="sec">🧪 Essai au hasard (dans Captures, rien dans « À publier »)</button></form></div>
 
 <form method="post" class="card"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="a" value="save">
 <h2 style="margin-top:0">Réglages</h2>
@@ -1848,7 +1885,7 @@ Poses : montre, surpris, dort, salue, reflechit.</p>
 <textarea name="script" rows="10" placeholder='{"id": "mon-sujet", ...}'></textarea>
 <details style="margin-top:8px"><summary class="mut">Voir l'exemple</summary><pre>{{example}}</pre></details>
 <br><button>Ajouter</button></form>""", rc=rc, scripts=scripts, used=set(st.get("used", [])), voices=VOICES,
-                example=example, left=left)
+                example=example, left=left, groups=groups)
 
 
 @app.route("/a-publier/video/<name>")

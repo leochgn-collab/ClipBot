@@ -8,6 +8,8 @@ case "$MODE" in
          if [[ "$ID" =~ ^[A-Za-z0-9:_-]{1,120}$ ]]; then ARGS=(--only "$ID"); else exit 1; fi ;;
   dry)   ARGS=(--dry-run -v) ;;
   reel)  ARGS=(--reel) ;;
+  reel:*) ID="${MODE#reel:}"          # sujet choisi dans la page Reels
+         if [[ "$ID" =~ ^[a-z0-9-]{2,60}$ ]]; then ARGS=(--reel --script "$ID"); else exit 1; fi ;;
   reeldry) ARGS=(--reel --dry-run) ;;
   check) ARGS=(--check-browser) ;;
   tiktokqr) ARGS=(--tiktok-qr) ;;

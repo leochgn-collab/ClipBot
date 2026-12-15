@@ -69,7 +69,8 @@
    "intelligenceartificielle",
    "astuce",
    "productivite"
-  ]
+  ],
+  "genre": "Top 3 / astuces"
  },
  {
   "id": "fichiers",
@@ -130,7 +131,8 @@
    "astuce",
    "productivite",
    "excel"
-  ]
+  ],
+  "genre": "Ce que Claude sait faire"
  },
  {
   "id": "claude-code",
@@ -207,7 +209,8 @@
    "productivite",
    "dev",
    "code"
-  ]
+  ],
+  "genre": "Outils pour coder"
  },
  {
   "id": "claude-chrome",
@@ -275,7 +278,8 @@
    "astuce",
    "productivite",
    "chrome"
-  ]
+  ],
+  "genre": "Ce que Claude sait faire"
  },
  {
   "id": "projets",
@@ -341,7 +345,8 @@
    "astuce",
    "productivite",
    "organisation"
-  ]
+  ],
+  "genre": "S'organiser avec Claude"
  },
  {
   "id": "memoire",
@@ -409,7 +414,8 @@
    "intelligenceartificielle",
    "astuce",
    "productivite"
-  ]
+  ],
+  "genre": "S'organiser avec Claude"
  },
  {
   "id": "plugins-expliques",
@@ -480,7 +486,8 @@
    "astuce",
    "productivite",
    "plugin"
-  ]
+  ],
+  "genre": "Plugins et connecteurs"
  },
  {
   "id": "mcp",
@@ -552,7 +559,8 @@
    "productivite",
    "mcp",
    "dev"
-  ]
+  ],
+  "genre": "Outils pour coder"
  },
  {
   "id": "recherche",
@@ -618,7 +626,8 @@
    "astuce",
    "productivite",
    "etudiant"
-  ]
+  ],
+  "genre": "Ce que Claude sait faire"
  },
  {
   "id": "artifacts",
@@ -685,7 +694,8 @@
    "astuce",
    "productivite",
    "nocode"
-  ]
+  ],
+  "genre": "Ce que Claude sait faire"
  },
  {
   "id": "mode-vocal",
@@ -754,7 +764,8 @@
    "intelligenceartificielle",
    "astuce",
    "productivite"
-  ]
+  ],
+  "genre": "Ce que Claude sait faire"
  },
  {
   "id": "taches-a-automatiser",
@@ -819,6 +830,7 @@
    "astuce",
    "productivite",
    "automatisation"
-  ]
+  ],
+  "genre": "Top 3 / astuces"
  }
 ]

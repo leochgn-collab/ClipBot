@@ -3162,6 +3162,7 @@ def main():
     ap.add_argument("--remote-login", choices=["instagram", "tiktok", "youtube"],
                     help="navigateur à distance pour se connecter (depuis l'interface)")
     ap.add_argument("--reel", action="store_true", help="fabrique un reel animé maintenant (Réglages → Reels animés)")
+    ap.add_argument("--script", help="avec --reel : id du script à utiliser (ou « sujet » : sujet libre écrit dans l'interface)")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
     from logging.handlers import RotatingFileHandler
@@ -3248,7 +3249,7 @@ def _main_body(args):
     import reels
     if args.reel:
         progress("Reel animé")
-        reels.make_reel(cfg, dry_run=args.dry_run)
+        reels.make_reel(cfg, only=args.script, dry_run=args.dry_run)
         return
     if not args.dry_run and not args.only and not args.force:
         try:
