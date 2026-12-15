@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ClipBot : récupère des clips de créateurs AUTORISÉS (Twitch / YouTube),
-les monte en vertical 9:16 (fond flou + sous-titres) et les publie
-automatiquement sur YouTube Shorts et TikTok. Notifications via ntfy.
+les monte en vertical 9:16 et les PRÉPARE (vidéo + textes) dans « À publier ».
+ClipBot ne publie jamais lui-même : tu publies depuis ton téléphone. Notifications via ntfy.
 
 Usage :
     python clipbot.py -c config.yaml            # passage normal
@@ -152,7 +152,7 @@ def notify(cfg, title, message, priority=3, tags=None, click=None):
 # Mode manuel : ClipBot prépare la vidéo, tu la publies toi-même depuis ton téléphone
 # --------------------------------------------------------------------------
 def manual_mode(cfg):
-    return (cfg.get("publish") or {}).get("mode") == "manuel"
+    return True          # ClipBot ne publie jamais lui-même : il prépare, tu publies depuis ton téléphone
 
 
 def web_url(cfg, path=""):
@@ -2555,125 +2555,6 @@ def build_meta(cfg, c):
 
 
 # --------------------------------------------------------------------------
-# Publication : YouTube
-# --------------------------------------------------------------------------
-class YouTubeUploader:
-    SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
-
-    def __init__(self, ycfg):
-        from google.auth.transport.requests import Request
-        from google.oauth2.credentials import Credentials
-        from googleapiclient.discovery import build
-
-        token_file = resolve(ycfg["token_file"])
-        creds = Credentials.from_authorized_user_file(str(token_file), self.SCOPES)
-        if not creds.valid:
-            creds.refresh(Request())
-            token_file.write_text(creds.to_json())
-        self.yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
-        self.cfg = ycfg
-
-    def upload(self, path, meta):
-        from googleapiclient.http import MediaFileUpload
-
-        body = {
-            "snippet": {"title": meta["title"], "description": meta["description"],
-                        "tags": meta["tags"], "categoryId": str(self.cfg.get("category_id", 20))},
-            "status": {"privacyStatus": self.cfg.get("privacy", "public"),
-                       "selfDeclaredMadeForKids": False},
-        }
-        req = self.yt.videos().insert(
-            part="snippet,status", body=body,
-            media_body=MediaFileUpload(str(path), mimetype="video/mp4",
-                                       chunksize=8 * MB, resumable=True))
-        resp = None
-        while resp is None:
-            _, resp = req.next_chunk()
-        return resp["id"]
-
-
-# --------------------------------------------------------------------------
-# Publication : TikTok (Content Posting API)
-# --------------------------------------------------------------------------
-class TikTokUploader:
-    API = "https://open.tiktokapis.com/v2"
-
-    def __init__(self, tcfg):
-        self.cfg = tcfg
-        self.token_file = resolve(tcfg["token_file"])
-        self._refresh()
-
-    def _refresh(self):
-        tok = json.loads(self.token_file.read_text())
-        r = requests.post(
-            self.API + "/oauth/token/",
-            data={"client_key": self.cfg["client_key"], "client_secret": self.cfg["client_secret"],
-                  "grant_type": "refresh_token", "refresh_token": tok["refresh_token"]},
-            headers={"Content-Type": "application/x-www-form-urlencoded"}, timeout=30)
-        data = r.json()
-        if "access_token" not in data:
-            raise RuntimeError(f"TikTok : rafraîchissement du jeton impossible ({data})")
-        self.token_file.write_text(json.dumps(data))
-        os.chmod(self.token_file, 0o600)
-        self.headers = {"Authorization": "Bearer " + data["access_token"],
-                        "Content-Type": "application/json; charset=UTF-8"}
-
-    def _post(self, path, payload):
-        r = requests.post(self.API + path, headers=self.headers, json=payload, timeout=60)
-        data = r.json()
-        err = data.get("error") or {}
-        if r.status_code != 200 or err.get("code", "ok") != "ok":
-            raise RuntimeError(f"TikTok {path} : {err.get('code')} {err.get('message')}")
-        return data.get("data") or {}
-
-    def upload(self, path, meta):
-        size = path.stat().st_size
-        # Règles TikTok : morceaux de 5 à 64 Mo, le dernier absorbe le reste
-        if size <= 64 * MB:
-            chunk, count = size, 1
-        else:
-            chunk = 10 * MB
-            count = size // chunk
-        source = {"source": "FILE_UPLOAD", "video_size": size,
-                  "chunk_size": chunk, "total_chunk_count": count}
-
-        if self.cfg.get("mode", "inbox") == "direct":
-            info = self._post("/post/publish/creator_info/query/", {})
-            wanted = self.cfg.get("privacy_level", "PUBLIC_TO_EVERYONE")
-            options = info.get("privacy_level_options") or ["SELF_ONLY"]
-            privacy = wanted if wanted in options else options[-1]
-            data = self._post("/post/publish/video/init/", {
-                "post_info": {"title": meta["tiktok_caption"], "privacy_level": privacy,
-                              "disable_duet": False, "disable_comment": False,
-                              "disable_stitch": False, "video_cover_timestamp_ms": 1000},
-                "source_info": source})
-        else:
-            data = self._post("/post/publish/inbox/video/init/", {"source_info": source})
-
-        upload_url, publish_id = data["upload_url"], data["publish_id"]
-        with open(path, "rb") as f:
-            for i in range(count):
-                start = i * chunk
-                length = chunk if i < count - 1 else size - start
-                r = requests.put(upload_url, data=f.read(length), timeout=300, headers={
-                    "Content-Type": "video/mp4", "Content-Length": str(length),
-                    "Content-Range": f"bytes {start}-{start + length - 1}/{size}"})
-                if r.status_code not in (200, 201, 206):
-                    raise RuntimeError(f"TikTok envoi morceau {i + 1}/{count} : HTTP {r.status_code}")
-
-        for _ in range(30):
-            time.sleep(10)
-            st = self._post("/post/publish/status/fetch/", {"publish_id": publish_id})
-            status = st.get("status")
-            if status in ("PUBLISH_COMPLETE", "SEND_TO_USER_INBOX"):
-                return publish_id
-            if status == "FAILED":
-                raise RuntimeError(f"TikTok : échec ({st.get('fail_reason')})")
-        log.warning("TikTok : statut final non confirmé pour %s", publish_id)
-        return publish_id
-
-
-# --------------------------------------------------------------------------
 # Boucle principale
 # --------------------------------------------------------------------------
 # --------------------------------------------------------------------------
@@ -2955,41 +2836,13 @@ def run(cfg, dry_run=False, only=None, force=False):
         log.info("Rien à publier (budget %d, %d candidat(s))", budget, len(candidates))
         return
 
-    pub = cfg["publish"]
-    yt = tt = ig = browser = None
-    manual = manual_mode(cfg) and not dry_run
+    manual = not dry_run
     if manual:
-        log.info("Mode manuel : la vidéo sera préparée, tu la publies toi-même (page « À publier »).")
         try:
             clean_ready(state)
         except OSError as e:
             log.warning("Nettoyage de ready/ impossible : %s", e)
-    if not dry_run and not manual:
-        try:
-            needs_browser = any(pub[p].get("enabled") and pub[p].get("method") == "browser"
-                                for p in ("youtube", "tiktok")) or (pub.get("instagram") or {}).get("enabled")
-            if needs_browser:
-                from browser_upload import BrowserInstagram, BrowserSession, BrowserTikTok, BrowserYouTube
-                browser = BrowserSession(pub.get("browser") or {}, resolve, resolve("screenshots"))
-            if (pub.get("instagram") or {}).get("enabled"):
-                ig = BrowserInstagram(browser)
-            if pub["youtube"].get("enabled"):
-                yt = (BrowserYouTube(browser, pub["youtube"].get("privacy", "public"))
-                      if pub["youtube"].get("method") == "browser" else YouTubeUploader(pub["youtube"]))
-            if pub["tiktok"].get("enabled"):
-                tt = (BrowserTikTok(browser) if pub["tiktok"].get("method") == "browser"
-                      else TikTokUploader(pub["tiktok"]))
-        except Exception as e:
-            log.exception("Connexion aux plateformes impossible")
-            notify(cfg, "ClipBot : erreur de connexion", str(e), 4, ["warning"])
-            if browser:
-                browser.close()
-            return
-    try:
-        _process(cfg, state, candidates, budget, yt, tt, dry_run, ig, manual=manual)
-    finally:
-        if browser:
-            browser.close()
+    _process(cfg, state, candidates, budget, dry_run, manual=manual)
 
 
 _publish_at = {"t": None}
@@ -3009,8 +2862,7 @@ def wait_for_slot():
         time.sleep(left)
 
 
-def _process(cfg, state, candidates, budget, yt, tt, dry_run, ig=None, manual=False):
-    pub = cfg["publish"]
+def _process(cfg, state, candidates, budget, dry_run, manual=True):
 
     work_root = resolve(cfg.get("work_dir", "work"))
     work_root.mkdir(parents=True, exist_ok=True)
@@ -3085,49 +2937,6 @@ def _process(cfg, state, candidates, budget, yt, tt, dry_run, ig=None, manual=Fa
                     pass
                 continue
 
-            state.save(c)
-            row = state.get(c["source_id"]) or {}
-            links = []
-            wait_for_slot()
-            if yt:
-                progress("Publication sur YouTube", meta["title"][:80])
-                yt_id = row.get("youtube_id") or yt.upload(final, meta)
-                state.save(c, youtube_id=yt_id)
-                links.append("YouTube : " + (f"https://youtube.com/shorts/{yt_id}"
-                                             if yt_id != "navigateur" else "publié"))
-            if tt:
-                tt_id = row.get("tiktok_id") or tt.upload(final, meta)
-                state.save(c, tiktok_id=tt_id)
-                inbox = pub["tiktok"].get("method") != "browser" and pub["tiktok"].get("mode", "inbox") != "direct"
-                links.append("TikTok : " + ("⚠️ pas de confirmation, vérifie sur ton profil" if tt_id == "a-verifier"
-                                            else "brouillon dans ta boîte" if inbox else "publié"))
-            if ig and not row.get("instagram_id"):
-                # Instagram est en plus : s'il échoue, le clip reste publié sur YouTube/TikTok
-                try:
-                    progress("Publication sur Instagram", meta["title"][:80])
-                    state.save(c, instagram_id=ig.upload(final, meta))
-                    links.append("Instagram : publié")
-                except Exception as e:
-                    log.warning("Instagram : échec (%s)", str(e)[:300])
-                    links.append("Instagram : ❌ " + str(e)[:120])
-                    notify(cfg, "❌ ClipBot : Instagram a échoué", f"{c['channel']} – {meta['title']}\n{str(e)[:300]}",
-                           4, ["warning"])
-            if yt or tt or ig:
-                time.sleep(random.uniform(20, 60))  # pause entre deux clips
-            state.save(c, status="done", error=None)
-            posted += 1
-            try:
-                q = load_queue(cfg)
-                if c["source_id"] in q["top"]:
-                    q["top"].remove(c["source_id"])
-                    save_queue(cfg, q)
-            except OSError:
-                pass
-            short_url = (f"https://youtube.com/shorts/{row.get('youtube_id') or yt_id}"
-                         if yt and (row.get("youtube_id") or yt_id) not in (None, "navigateur") else None)
-            notify(cfg, f"🎬 Vidéo publiée : {c['channel']}",
-                   f"{meta['title']}\n{KIND_NAMES.get(c.get('kind'), '')}\n" + "\n".join(links),
-                   3, ["clapper"], click=short_url)
         except Exception as e:
             if is_bot_error(e):
                 # pas la faute du clip : YouTube bloque un moment. On ne compte pas d'essai, on passe à Twitch.
@@ -3156,11 +2965,6 @@ def main():
     ap.add_argument("--force", action="store_true",
                     help="lancement manuel : ignore la pause, les heures d'activité et l'intervalle")
     ap.add_argument("--only", metavar="ID", help="publie tout de suite ce clip-là (id de l'historique)")
-    ap.add_argument("--check-browser", action="store_true",
-                    help="vérifie la connexion TikTok/YouTube du navigateur (captures dans screenshots/)")
-    ap.add_argument("--tiktok-qr", action="store_true", help="connexion TikTok par QR code (depuis l'interface)")
-    ap.add_argument("--remote-login", choices=["instagram", "tiktok", "youtube"],
-                    help="navigateur à distance pour se connecter (depuis l'interface)")
     ap.add_argument("--reel", action="store_true", help="fabrique un reel animé maintenant (Réglages → Reels animés)")
     ap.add_argument("--script", help="avec --reel : id du script à utiliser (ou « sujet » : sujet libre écrit dans l'interface)")
     ap.add_argument("-v", "--verbose", action="store_true")
@@ -3216,36 +3020,6 @@ def main():
 
 def _main_body(args):
     cfg = load_config(args.config)
-    if args.check_browser:
-        from browser_upload import BrowserSession
-        s = BrowserSession(cfg["publish"].get("browser") or {}, resolve, resolve("screenshots"))
-        try:
-            for name, (ok, shot, url) in s.check_logins().items():
-                print(f"{name:8} {'✅ connecté' if ok else '❌ non connecté'}  {url}  ({shot})")
-        finally:
-            s.close()
-        return
-    if args.tiktok_qr:
-        from browser_upload import BrowserSession
-        progress("Connexion TikTok par QR code")
-        s = BrowserSession(cfg["publish"].get("browser") or {}, resolve, resolve("screenshots"))
-        try:
-            work = resolve(cfg.get("work_dir", "work"))
-            work.mkdir(parents=True, exist_ok=True)
-            s.tiktok_qr_login(work / "tiktok_qr.png", work / "tiktok_login.json")
-        finally:
-            s.close()
-        return
-    if args.remote_login:
-        from browser_upload import BrowserSession
-        progress("Connexion " + args.remote_login.capitalize())
-        s = BrowserSession(cfg["publish"].get("browser") or {}, resolve, resolve("screenshots"))
-        try:
-            work = resolve(cfg.get("work_dir", "work"))
-            s.remote_login(args.remote_login, work / "remote.jpg", work / "remote.json", work / "remote_cmd")
-        finally:
-            s.close()
-        return
     import reels
     if args.reel:
         progress("Reel animé")

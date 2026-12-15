@@ -103,43 +103,9 @@ metadata:
     max_youtube: 5
 
 publish:
-  # auto   = ClipBot publie lui-même (navigateur ou API)
-  # manuel = ClipBot prépare la vidéo + les textes et t'envoie une notification ntfy ;
-  #          tu publies depuis ton téléphone (page « À publier » de l'interface). Moins de risque d'être pris pour un robot.
-  mode: auto
-  youtube:
-    enabled: true
-    method: browser                # browser = via le navigateur | api = API officielle
-    token_file: secrets/youtube_token.json   # créé par auth_youtube.py
-    privacy: public                # public / unlisted / private
-    category_id: 20                # 20 = Jeux vidéo
-  instagram:                       # Reels Instagram (navigateur) ; connexion : Réglages → Instagram
-    enabled: false
-  tiktok:
-    enabled: true
-    method: browser                # browser = via le navigateur | api = API officielle
-    # --- réglages du mode api uniquement ---
-    client_key: "xxxxxxxx"         # https://developers.tiktok.com
-    client_secret: "xxxxxxxx"
-    redirect_uri: "https://ton-domaine.fr/tiktok-callback"   # doit être déclarée dans l'appli TikTok
-    token_file: secrets/tiktok_token.json    # créé par auth_tiktok.py
-    # inbox  = envoie la vidéo en brouillon dans l'appli TikTok (fonctionne sans audit)
-    # direct = publie directement (en privé tant que ton appli n'a pas passé l'audit TikTok)
-    mode: inbox
-    privacy_level: PUBLIC_TO_EVERYONE
-
-  # Mode navigateur : ClipBot publie depuis TikTok Studio / YouTube Studio avec TON compte.
-  # Exporte tes cookies depuis Chrome sur ton PC (extension « Get cookies.txt LOCALLY »),
-  # une fois connecté à tiktok.com et à youtube.com, puis copie-les dans secrets/.
-  browser:
-    tiktok_cookies: secrets/tiktok_cookies.txt
-    youtube_cookies: secrets/youtube_cookies.txt
-    profile_dir: secrets/browser-profile   # garde la session entre deux passages
-    headless: false                # false + xvfb-run (service systemd) = moins détecté
-    timeout_s: 60
-    # selectors:                   # à modifier seulement si TikTok/YouTube changent leur site
-    #   tiktok:
-    #     post_button: "button[data-e2e='post_video_button']"
+  # ClipBot ne publie jamais lui-même : il prépare la vidéo + les textes et t'envoie une notification ntfy ;
+  # tu publies depuis ton téléphone (page « À publier » de l'interface).
+  mode: manuel
 
 # Reels animés : le personnage RedifStream présente des outils de Claude et des plugins.
 # Une vidéo par créneau, rangée dans « À publier » (voix off gratuite edge-tts + animation + sous-titres).

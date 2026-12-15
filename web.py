@@ -401,7 +401,7 @@ pre{background:#0a0c10;border:1px solid var(--line);border-radius:8px;padding:12
 <main>{% for m in get_flashed_messages() %}<div class="flash">{{m}}</div>{% endfor %}
 {{ body|safe }}</main>
 {% if session.ok %}<nav class="tabbar" aria-label="Menu">
-{% set more = request.endpoint in ('menu','reels_page','security','stats','trends','channels','cookies','media','logs','tiktok_login','remote_login') %}
+{% set more = request.endpoint in ('menu','reels_page','security','stats','trends','channels','cookies','media','logs') %}
 <a href="{{url_for('home')}}" class="{{'on' if request.endpoint in ('home','ready')}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>
 <a href="{{url_for('available')}}" class="{{'on' if request.endpoint=='available'}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Clips</a>
 <a href="{{url_for('history')}}" class="{{'on' if request.endpoint=='history'}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historique</a>
@@ -490,8 +490,6 @@ def menu():
 <a class="btn sec" href="{{url_for('stats')}}">📈 Statistiques (ce qui marche)</a>
 <a class="btn sec" href="{{url_for('trends')}}">🔥 Tendances (ce qui marche chez les clippers)</a>
 <a class="btn sec" href="{{url_for('channels')}}">Chaînes autorisées</a>
-<a class="btn sec" href="{{url_for('tiktok_login')}}">📱 Connexion TikTok (QR code)</a>
-<a class="btn sec" href="{{url_for('remote_login', site='instagram')}}">📱 Connexion Instagram</a>
 <a class="btn sec" href="{{url_for('security')}}">🔐 Sécurité (double authentification)</a>
 <a class="btn sec" href="{{url_for('cookies')}}">Cookies</a>
 <a class="btn sec" href="{{url_for('media')}}">Captures et aperçus</a>
@@ -601,7 +599,6 @@ tick();setInterval(tick,3000);
 {% else %}
 <form method="post" action="{{url_for('run')}}"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="mode" value="normal"><button>{{ '▶ Préparer un clip maintenant' if (cfg.publish or {}).mode == 'manuel' else '▶ Lancer maintenant' }}</button></form>
 <form method="post" action="{{url_for('run')}}"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="mode" value="dry"><button class="sec">🧪 Essai sans publier</button></form>
-<form method="post" action="{{url_for('run')}}"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="mode" value="check"><button class="sec">🔑 Vérifier les connexions</button></form>
 {% endif %}
 <form method="post" action="{{url_for('pause')}}"><input type="hidden" name="csrf" value="{{csrf_token()}}"><button class="{{'' if cfg.paused else 'sec'}}">{{ '▶ Reprendre' if cfg.paused else '⏸ Pause' }}</button></form>
 <a class="btn sec" href="{{cfg.youtube_url or 'https://www.youtube.com/@redifstream2'}}" target="_blank" rel="noopener">▶ Voir sur YouTube</a>
@@ -646,182 +643,9 @@ def run():
         start_job("one:" + sid)
         flash("Publication de ce clip lancée ! Suis l'avancement ici.")
     else:
-        start_job(mode if mode in ("dry", "check", "reel", "reeldry") else "normal")
+        start_job(mode if mode in ("dry", "reel", "reeldry") else "normal")
         flash("Lancé ! Suis l'avancement dans « Logs ».")
     return redirect(url_for("logs"))
-
-
-def _qr_files():
-    w = resolve(load_cfg().get("work_dir", "work"))
-    return w / "tiktok_qr.png", w / "tiktok_login.json"
-
-
-@app.route("/tiktok-login", methods=["GET", "POST"])
-@login_required
-def tiktok_login():
-    png, st = _qr_files()
-    if request.method == "POST":
-        if job_running() or (BASE / "trigger" / "request").exists():
-            flash("Un passage est en cours : attends qu'il finisse (ou Arrêter), puis réessaie.")
-        else:
-            png.unlink(missing_ok=True)
-            st.parent.mkdir(parents=True, exist_ok=True)
-            st.write_text(json.dumps({"state": "wait", "msg": "Démarrage du navigateur…", "t": time.time()}))
-            start_job("tiktokqr")
-        return redirect(url_for("tiktok_login"))
-    return page("""<h1>Connexion TikTok</h1>
-<div class="card">
-<p>1) Touche <b>Afficher le QR code</b>. 2) Fais une <b>capture d'écran</b> du QR code.
-3) Dans l'app TikTok : <b>Profil → ☰ → icône de scan</b> (en haut), puis l'icône <b>photo</b> pour choisir ta capture
-(ou scanne-le avec un autre appareil). 4) Valide dans TikTok : ClipBot est connecté.</p>
-<p class="mut" style="font-size:13px">Connecte le compte TikTok de RedifStream, pas ton compte perso. Le QR code change toutes les ~2 min : refais une capture s'il a changé.</p>
-<form method="post"><input type="hidden" name="csrf" value="{{csrf_token()}}"><button>📱 Afficher le QR code</button></form>
-<p id="qr-msg" style="margin-top:14px"><b></b></p>
-<img id="qr-img" alt="QR code TikTok" style="display:none;width:260px;max-width:90%;background:#fff;padding:12px;border-radius:12px">
-</div>
-<script>
-let lastT=0;
-function poll(){fetch("{{url_for('tiktok_login_status')}}",{credentials:"same-origin"}).then(r=>r.json()).then(d=>{
- const m=document.querySelector("#qr-msg b"); m.textContent=d.msg||"";
- const img=document.getElementById("qr-img");
- if(d.state==="qr"&&d.png_t&&d.png_t!==lastT){lastT=d.png_t;img.src="{{url_for('tiktok_qr_png')}}?t="+d.png_t;img.style.display="block"}
- if(d.state==="ok"||d.state==="expired"||d.state==="error"){img.style.display="none"}
-}).catch(()=>{})}
-poll();setInterval(poll,2500);
-</script>""")
-
-
-@app.route("/tiktok-login/status")
-@login_required
-def tiktok_login_status():
-    png, st = _qr_files()
-    try:
-        d = json.loads(st.read_text())
-    except (OSError, ValueError):
-        d = {"state": "none", "msg": ""}
-    d["png_t"] = int(png.stat().st_mtime * 1000) if png.exists() else 0
-    return app.response_class(json.dumps(d), mimetype="application/json")
-
-
-@app.route("/tiktok-login/qr.png")
-@login_required
-def tiktok_qr_png():
-    png, _ = _qr_files()
-    if not png.exists():
-        abort(404)
-    resp = app.response_class(png.read_bytes(), mimetype="image/png")
-    resp.headers["Cache-Control"] = "no-store"
-    return resp
-
-
-REMOTE_SITES = {"instagram": "Instagram", "tiktok": "TikTok", "youtube": "YouTube"}
-
-
-def _remote_files():
-    w = resolve(load_cfg().get("work_dir", "work"))
-    return w / "remote.jpg", w / "remote.json", w / "remote_cmd"
-
-
-@app.route("/connexion/<site>", methods=["GET", "POST"])
-@login_required
-def remote_login(site):
-    if site not in REMOTE_SITES:
-        abort(404)
-    img, st, _ = _remote_files()
-    if request.method == "POST":
-        if job_running() or (BASE / "trigger" / "request").exists():
-            flash("Un passage est en cours : attends qu'il finisse (ou Arrêter), puis réessaie.")
-        else:
-            img.unlink(missing_ok=True)
-            st.parent.mkdir(parents=True, exist_ok=True)
-            st.write_text(json.dumps({"state": "wait", "msg": "Démarrage du navigateur…", "t": time.time()}))
-            start_job("remote:" + site)
-        return redirect(url_for("remote_login", site=site))
-    return page("""<h1>Connexion {{name}}</h1>
-<div class="card">
-<p>Touche <b>Ouvrir</b> : la page de connexion de {{name}} s'affiche ici, comme sur ton téléphone.
-<b>Touche l'image</b> pour cliquer (champ, bouton), <b>écris</b> dans la case en dessous puis « Écrire ».
-Dès que le compte est connecté, c'est fini (ClipBot garde la connexion).</p>
-<p class="mut" style="font-size:13px">Ce que tu tapes va directement au navigateur de ClipBot sur ton serveur : ce n'est enregistré nulle part.
-Connecte le compte de RedifStream, pas ton compte perso. Si {{name}} demande un code (SMS, e-mail, appli), tape-le de la même façon.</p>
-<form method="post"><input type="hidden" name="csrf" value="{{csrf_token()}}"><button>🌐 Ouvrir la connexion {{name}}</button></form>
-<p id="rm-msg" style="margin-top:14px"><b></b></p>
-<img id="rm-img" alt="page {{name}}" style="display:none;width:100%;max-width:420px;border:1px solid var(--line);border-radius:10px;cursor:pointer">
-<div id="rm-ctl" style="display:none;max-width:420px">
-<div class="row" style="margin-top:10px"><input id="rm-txt" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Texte à écrire">
-<button type="button" style="flex:0 0 auto" onclick="send({a:'type',text:txt.value});txt.value=''">Écrire</button></div>
-<label style="font-size:13px"><input type="checkbox" id="rm-hide" style="width:auto" onchange="txt.type=this.checked?'password':'text'"> masquer (mot de passe)</label>
-<div class="row" style="margin-top:8px;gap:6px">
-<button type="button" class="sec sm" onclick="send({a:'key',k:'Enter'})">Entrée ↵</button>
-<button type="button" class="sec sm" onclick="send({a:'key',k:'Backspace'})">⌫</button>
-<button type="button" class="sec sm" onclick="send({a:'key',k:'Tab'})">Tab</button>
-<button type="button" class="sec sm" onclick="send({a:'scroll',dir:'down'})">▼</button>
-<button type="button" class="sec sm" onclick="send({a:'scroll',dir:'up'})">▲</button>
-<button type="button" class="sec sm" onclick="send({a:'close'})">Fermer</button></div></div>
-</div>
-<script>
-const img=document.getElementById("rm-img"), txt=document.getElementById("rm-txt"), ctl=document.getElementById("rm-ctl");
-const tok="{{csrf_token()}}"; let lastT=0;
-function send(c){const fd=new FormData();fd.append("csrf",tok);fd.append("cmd",JSON.stringify(c));
- return fetch("{{url_for('remote_cmd', site=site)}}",{method:"POST",body:fd,credentials:"same-origin"})}
-img.addEventListener("click",e=>{const r=img.getBoundingClientRect();
- send({a:"click",x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height})});
-txt.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();send({a:'type',text:txt.value}).then(()=>send({a:'key',k:'Enter'}));txt.value=''}});
-function poll(){fetch("{{url_for('remote_status', site=site)}}",{credentials:"same-origin"}).then(r=>r.json()).then(d=>{
- document.querySelector("#rm-msg b").textContent=d.msg||"";
- const live=d.state==="live";
- if(live&&d.img_t&&d.img_t!==lastT){lastT=d.img_t;img.src="{{url_for('remote_img', site=site)}}?t="+d.img_t}
- img.style.display=live?"block":"none"; ctl.style.display=live?"block":"none";
-}).catch(()=>{})}
-poll();setInterval(poll,1200);
-</script>""", name=REMOTE_SITES[site], site=site)
-
-
-@app.route("/connexion/<site>/status")
-@login_required
-def remote_status(site):
-    img, st, _ = _remote_files()
-    try:
-        d = json.loads(st.read_text())
-    except (OSError, ValueError):
-        d = {"state": "none", "msg": ""}
-    if d.get("state") == "live" and time.time() - d.get("t", 0) > 20:
-        d = {"state": "none", "msg": "Navigateur arrêté : touche « Ouvrir » pour recommencer"}
-    d["img_t"] = int(img.stat().st_mtime * 1000) if img.exists() else 0
-    return app.response_class(json.dumps(d), mimetype="application/json")
-
-
-@app.route("/connexion/<site>/img.jpg")
-@login_required
-def remote_img(site):
-    img, _, _ = _remote_files()
-    if not img.exists():
-        abort(404)
-    resp = app.response_class(img.read_bytes(), mimetype="image/jpeg")
-    resp.headers["Cache-Control"] = "no-store"
-    return resp
-
-
-@app.route("/connexion/<site>/cmd", methods=["POST"])
-@login_required
-def remote_cmd(site):
-    _, _, d = _remote_files()
-    try:
-        c = json.loads(request.form.get("cmd", "{}"))
-    except ValueError:
-        abort(400)
-    if not isinstance(c, dict) or c.get("a") not in ("click", "type", "key", "scroll", "reload", "close"):
-        abort(400)
-    c = {k: c[k] for k in ("a", "x", "y", "text", "k", "dir") if k in c}
-    if "text" in c:
-        c["text"] = str(c["text"])[:200]
-    d.mkdir(parents=True, exist_ok=True)
-    f = d / f"{time.time_ns()}.json"
-    fd = _os.open(str(f) + ".tmp", _os.O_WRONLY | _os.O_CREAT | _os.O_TRUNC, 0o600)
-    with _os.fdopen(fd, "w") as fh:
-        fh.write(json.dumps(c))
-    _os.replace(str(f) + ".tmp", f)
-    return ("", 204)
 
 
 def yt_block_info():
@@ -1297,18 +1121,12 @@ def settings():
             tw["client_id"] = f["tw_id"].strip()
         if f.get("tw_secret"):
             tw["client_secret"] = f["tw_secret"].strip()
-        pub["mode"] = "manuel" if f.get("pub_mode") == "manuel" else "auto"
+        pub["mode"] = "manuel"                 # ClipBot ne publie jamais lui-même
         pub["mode_choisi"] = True
         purl = (f.get("public_url") or "").strip()[:200]
         if not purl or purl.startswith(("http://", "https://")):
             cfg.setdefault("web", {})["public_url"] = purl
-        for p in ("youtube", "tiktok"):
-            pub[p]["enabled"] = f"{p}_on" in f
-            pub[p]["method"] = f.get(f"{p}_method", "browser")
-        pub.setdefault("instagram", {})["enabled"] = "instagram_on" in f
-        pub["instagram"]["method"] = "browser"
         cfg["instagram_url"] = (f.get("instagram_url") or "").strip()[:200]
-        pub["youtube"]["privacy"] = f.get("yt_privacy", "public")
         meta["title"] = f.get("title", meta["title"])
         meta["spoken_titles"] = "spoken_titles" in f
         meta["description"] = f.get("description", meta["description"]).replace("\r\n", "\n")
@@ -1372,7 +1190,6 @@ def settings():
         ys["min_age_hours"] = clamp("yt_min_age", 12, 0, 168)
         ys["videos_per_channel"] = clamp("yt_videos", 5, 1, 30)
         ys["clips_per_video"] = clamp("yt_clips", 1, 1, 5)
-        pub.setdefault("browser", {})["timeout_s"] = clamp("timeout", 60, 20, 300)
         save_cfg(cfg)
         flash("Réglages enregistrés ✅")
         return redirect(url_for("settings"))
@@ -1475,38 +1292,18 @@ En mode créneaux, « 1 clip toutes les » et les heures d'activité ne servent 
 <div><label>Shorts regardés par chaîne</label><input type="number" name="cl_per" min="1" max="50" value="{{cl.per_channel or 10}}"></div></div></div>
 
 <div class="card"><h2 style="margin-top:0">Publication</h2>
-<label style="margin-top:0">Mode de publication</label>
-<select name="pub_mode"><option value="manuel" {{'selected' if pub.mode=='manuel'}}>📲 Manuel : ClipBot prépare, je publie depuis mon téléphone (conseillé)</option>
-<option value="auto" {{'selected' if pub.mode!='manuel'}}>🤖 Automatique : ClipBot publie lui-même</option></select>
-<div class="mut" style="font-size:13px;margin:6px 0 10px">En manuel, tu reçois une notification ntfy à chaque créneau. Page « À publier » :
-« Partager » envoie la vidéo directement dans l'appli TikTok / YouTube / Instagram, et chaque texte se copie d'un tap.
-Les plateformes ne voient plus de robot, et tu peux ajouter un son tendance dans TikTok.</div>
+<p style="margin-top:0">📲 <b>ClipBot ne publie rien lui-même.</b> Il prépare chaque vidéo avec ses textes et t'envoie une
+notification ntfy ; tu publies depuis ton téléphone (page « À publier » : Partager + Copier).</p>
 <label>Adresse de ClipBot pour le lien des notifications (facultatif)</label>
 <input name="public_url" value="{{(cfg.web or {}).public_url or ''}}" placeholder="https://clipbot.leo44.cloud ou http://192.168.1.x:8080">
 <p class="mut" style="font-size:13px;margin:4px 0 14px">Vide = l'adresse « accès depuis l'extérieur » si elle est activée.</p>
-<div class="mut" style="font-size:13px;margin-bottom:6px">Plateformes (en manuel : celles pour lesquelles des textes sont préparés ; en automatique : celles où ClipBot publie)</div>
-{% for p,n in [('youtube','YouTube Shorts'),('tiktok','TikTok')] %}<div class="row" style="margin-bottom:8px">
-<label style="flex:0 0 auto;min-width:200px;margin:0"><input type="checkbox" name="{{p}}_on" style="width:auto" {{'checked' if pub[p].enabled}}> {{n}}</label>
-<select name="{{p}}_method"><option value="browser" {{'selected' if pub[p].method=='browser'}}>via le navigateur</option>
-<option value="api" {{'selected' if pub[p].method=='api'}}>via l'API officielle</option></select></div>{% endfor %}
-<div class="mut" style="font-size:13px;margin:6px 0 10px">Pour ajouter ton compte TikTok : 1) connecte-le avec
-<a href="{{url_for('tiktok_login')}}">📱 Connexion TikTok (QR code)</a>, depuis ton téléphone — ou envoie ses cookies dans
-<a href="{{url_for('cookies')}}">Cookies → TikTok</a> depuis un PC ;
-2) sur l'accueil, « Vérifier les connexions » ; 3) coche TikTok ci-dessus et Enregistrer.
-{% if tiktok_cookies %}<b style="color:var(--ok)">✅ Cookies TikTok présents</b>{% else %}<b style="color:var(--ko)">❌ Cookies TikTok absents</b>{% endif %}</div>
-<div class="row" style="margin-bottom:8px">
-<label style="flex:0 0 auto;min-width:200px;margin:0"><input type="checkbox" name="instagram_on" style="width:auto" {{'checked' if (pub.instagram or {}).enabled}}> Instagram Reels</label>
-<a class="btn sec sm" href="{{url_for('remote_login', site='instagram')}}">📱 Se connecter à Instagram</a></div>
-<div class="mut" style="font-size:13px;margin:0 0 10px">Instagram passe en plus : s'il échoue, le clip reste publié sur YouTube et TikTok (tu reçois une notification).
-Connecte le compte Instagram de RedifStream, pas ton compte perso.</div>
 <label>Lien de ton compte Instagram</label>
 <input name="instagram_url" value="{{cfg.instagram_url or ''}}" placeholder="https://www.instagram.com/redifstream">
 <label>Lien de ton compte TikTok (bouton « Voir sur TikTok »)</label>
 <input name="tiktok_url" value="{{cfg.tiktok_url or ''}}" placeholder="https://www.tiktok.com/@redifstream">
 <label>Lien de ta chaîne YouTube (bouton « Voir sur YouTube »)</label>
 <input name="youtube_url" value="{{cfg.youtube_url or 'https://www.youtube.com/@redifstream2'}}">
-<label>Visibilité YouTube</label><select name="yt_privacy">{% for o,l in [('public','Public'),('unlisted','Non répertoriée'),('private','Privée')] %}
-<option value="{{o}}" {{'selected' if pub.youtube.privacy==o}}>{{l}}</option>{% endfor %}</select></div>
+</div>
 
 <div class="card"><h2 style="margin-top:0">Textes</h2><p class="mut">Variables : {title} {channel} {url} {credit_url}</p>
 <label><input type="checkbox" name="spoken_titles" style="width:auto" {{'checked' if meta.get('spoken_titles', True)}}> Titre tiré de ce qui est dit : la réplique la plus forte remplace {title}, au style qui marche dans les Tendances</label>
@@ -1546,7 +1343,7 @@ Connecte le compte Instagram de RedifStream, pas ton compte perso.</div>
 
 <div class="card"><h2 style="margin-top:0">Fiabilité</h2><div class="row">
 <div><label>Essais avant d'abandonner un clip</label><input type="number" name="max_tries" min="1" max="10" value="{{cfg.max_tries or 3}}"></div>
-<div><label>Délai max d'une page YouTube (secondes)</label><input type="number" name="timeout" min="20" max="300" value="{{(pub.browser or {}).timeout_s or 60}}"></div></div></div>
+</div></div>
 
 <div class="card"><h2 style="margin-top:0">🌍 Accès depuis l'extérieur (via Zoraxy)</h2>
 {% set ext = (cfg.web or {}).external or {} %}
@@ -1576,7 +1373,6 @@ Zoraxy fait le HTTPS, le filtrage France et CrowdSec ; ClipBot exige en plus la 
 <p class="mut" style="font-size:13px">Accès réservé à : {{ (cfg.web or {}).allowed_ips|join(', ') if (cfg.web or {}).allowed_ips else 'tout le monde' }} · double authentification : {{ 'activée' if totp_on else 'désactivée' }}.</p></div>""",
                 cfg=cfg, v=v, tw=tw, pub=pub, meta=meta, ntfy=ntfy, logo_ok=logo_path().exists(),
                 model_info=model_info(cfg),
-                tiktok_cookies=resolve((pub.get("browser") or {}).get("tiktok_cookies", "secrets/tiktok_cookies.txt")).exists(),
                 totp_on=TOTP_FILE.exists())
 
 
@@ -1636,10 +1432,7 @@ def logo_file():
 @app.route("/cookies", methods=["GET", "POST"])
 @login_required
 def cookies():
-    b = load_cfg()["publish"].setdefault("browser", {})
-    files = {"tiktok": resolve(b.get("tiktok_cookies", "secrets/tiktok_cookies.txt")),
-             "youtube": resolve(b.get("youtube_cookies", "secrets/youtube_cookies.txt")),
-             "telechargement": resolve("secrets/ytdlp_cookies.txt")}
+    files = {"telechargement": resolve("secrets/ytdlp_cookies.txt")}
     if request.method == "POST":
         which = request.form.get("which")
         if which not in files:
@@ -1659,14 +1452,12 @@ def cookies():
                 cfg["ytdlp_cookies"] = "secrets/ytdlp_cookies.txt"
                 save_cfg(cfg)
                 flash("Cookies de téléchargement enregistrés ✅ Ils servent à télécharger les rediffs YouTube.")
-            else:
-                flash(f"Cookies {which} enregistrés ✅ Lance « Vérifier les connexions » pour tester.")
         return redirect(url_for("cookies"))
     info = {k: (datetime.fromtimestamp(p.stat().st_mtime).strftime("%d/%m/%Y %H:%M") if p.exists() else None)
             for k, p in files.items()}
     return page("""<h1>Cookies</h1>
 <p class="mut">Exporte-les depuis Chrome avec l'extension « Get cookies.txt LOCALLY », une fois connecté au site. Ils ne sont jamais réaffichés ici.</p>
-{% for k,n in [('tiktok','TikTok'),('youtube','YouTube (publication)'),('telechargement','Téléchargements YouTube (rediffs)')] %}
+{% for k,n in [('telechargement','Téléchargements YouTube (rediffs)')] %}
 <div class="card"><h2 style="margin-top:0">{{n}} — {{'✅ mis à jour le ' ~ info[k] if info[k] else '❌ absent'}}</h2>
 <form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="which" value="{{k}}">
 {% if k == 'telechargement' %}<p class="mut" style="font-size:13px">Seulement si YouTube bloque les téléchargements (« confirm you're not a bot »). Utilise un <b>autre compte Google</b> que RedifStream : YouTube peut déconnecter un compte utilisé pour télécharger. Exporte-les en navigation privée, puis ferme la fenêtre sans te déconnecter.</p>{% endif %}
@@ -1703,7 +1494,6 @@ def ready():
     con.commit()
     pub = load_cfg().get("publish") or {}
     return page("""<h1>📲 À publier</h1>
-{% if pub.mode != 'manuel' %}<p class="err">ClipBot est en mode automatique : rien n'arrivera ici. Change-le dans Réglages → Publication.</p>{% endif %}
 <p class="mut" style="font-size:13px">1) <b>Partager</b> → choisis TikTok, YouTube ou Instagram. 2) Colle le texte copié.
 3) Ajoute un son tendance sur TikTok (volume très bas). 4) Reviens ici et appuie sur <b>J'ai publié</b>.</p>
 {% for it in items %}<div class="card">

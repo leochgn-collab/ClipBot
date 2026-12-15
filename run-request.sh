@@ -11,9 +11,6 @@ case "$MODE" in
   reel:*) ID="${MODE#reel:}"          # sujet choisi dans la page Reels
          if [[ "$ID" =~ ^[a-z0-9-]{2,60}$ ]]; then ARGS=(--reel --script "$ID"); else exit 1; fi ;;
   reeldry) ARGS=(--reel --dry-run) ;;
-  check) ARGS=(--check-browser) ;;
-  tiktokqr) ARGS=(--tiktok-qr) ;;
-  remote:instagram|remote:tiktok|remote:youtube) ARGS=(--remote-login "${MODE#remote:}") ;;
   *)     ARGS=(--force) ;;   # bouton « Lancer maintenant »
 esac
 exec >>/opt/clipbot/logs/dernier_lancement.log 2>&1

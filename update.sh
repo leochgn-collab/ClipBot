@@ -19,7 +19,9 @@ if [ -d "$SRC/.git" ]; then
 fi
 
 echo "→ Copie des fichiers…"
-cp "$SRC"/{clipbot.py,horaires.py,analyse.py,web.py,browser_upload.py,reels.py,reels_scripts.json,run-request.sh,auth_youtube.py,auth_tiktok.py,requirements.txt,config.example.yaml,README.md} "$DIR"/
+cp "$SRC"/{clipbot.py,horaires.py,analyse.py,web.py,reels.py,reels_scripts.json,run-request.sh,requirements.txt,config.example.yaml,README.md} "$DIR"/
+# ClipBot ne publie plus lui-même : on retire les anciens fichiers de publication
+rm -f "$DIR"/browser_upload.py "$DIR"/auth_youtube.py "$DIR"/auth_tiktok.py
 rm -rf "$DIR/reels" && cp -r "$SRC/reels" "$DIR/reels"     # modèle d'animation + polices des reels
 cp "$SRC"/systemd/*.service "$SRC"/systemd/*.timer "$SRC"/systemd/*.path /etc/systemd/system/
 mkdir -p "$DIR"/{assets/fonts,trigger,logs,screenshots,preview,ready,work,secrets}
