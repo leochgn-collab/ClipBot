@@ -293,6 +293,8 @@ def film(scenes, script, work, cfg):
     """Filme chaque scène dans Chromium (un fichier par scène), puis les assemble."""
     from playwright.sync_api import sync_playwright
     page_dir = work / "page"
+    if not (BASE / "reels" / "template.html").exists():
+        raise RuntimeError("dossier reels/ absent dans /opt/clipbot : relance « bash /opt/clipbot-src/update.sh »")
     shutil.copytree(BASE / "reels", page_dir)
     data = {"scenes": scenes, "brand": rcfg(cfg).get("brand", "")}
     html = (page_dir / "template.html").read_text(encoding="utf-8").replace(

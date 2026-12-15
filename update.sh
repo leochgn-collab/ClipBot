@@ -13,9 +13,11 @@ SRC="$(cd "$(dirname "$0")" && pwd)"
 [ "$(id -u)" = 0 ] || { echo "Lance ce script en root."; exit 1; }
 [ -d "$DIR/venv" ] || { echo "ClipBot n'est pas installé : lance d'abord bash $SRC/install.sh"; exit 1; }
 
-if [ -d "$SRC/.git" ]; then
+if [ -d "$SRC/.git" ] && [ -z "${CLIPBOT_MAJ_FAITE:-}" ]; then
   echo "→ Récupération de la dernière version…"
   git -C "$SRC" pull --ff-only
+  # on relance la NOUVELLE version de ce script (sinon bash continue l'ancienne, déjà ouverte)
+  CLIPBOT_MAJ_FAITE=1 exec bash "$SRC/update.sh" "$@"
 fi
 
 echo "→ Copie des fichiers…"

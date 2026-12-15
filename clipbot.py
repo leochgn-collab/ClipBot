@@ -1689,17 +1689,30 @@ def transcribe(src, srt_path, cfg):
         _whisper_model = WhisperModel(sub.get("model", "small"), device="cpu", compute_type="int8")
     segments, _ = _whisper_model.transcribe(
         str(src), language=sub.get("language", "fr"), vad_filter=True, word_timestamps=True)
-    words = [w for seg in segments for w in (seg.words or [])]
-    if not words:
+    raw = [w for seg in segments for w in (seg.words or [])]
+    if not raw:
         return False
+    # recolle les morceaux d'un même mot (« C' » + « est », « aujourd » + « 'hui », « ? » seul…)
+    words = []
+    for w in raw:
+        t = w.word.strip()
+        if not t:
+            continue
+        glue = words and (words[-1]["t"].endswith(("'", "’", "-")) or t.startswith(("'", "’", "-"))
+                          or not re.search(r"\w", t))
+        if glue:
+            words[-1]["t"] += t
+            words[-1]["end"] = w.end
+        else:
+            words.append({"t": t, "start": w.start, "end": w.end})
     per = sub.get("words_per_line", 4)
     lines = []
     for i in range(0, len(words), per):
         chunk = words[i:i + per]
-        text = " ".join(w.word.strip() for w in chunk)
+        text = " ".join(w["t"] for w in chunk)
         if cfg["video"].get("layout") != "camera":      # présentation caméra : sous-titres en minuscules
             text = text.upper()
-        lines.append(f"{len(lines) + 1}\n{_ts(chunk[0].start)} --> {_ts(chunk[-1].end)}\n{text}\n")
+        lines.append(f"{len(lines) + 1}\n{_ts(chunk[0]['start'])} --> {_ts(chunk[-1]['end'])}\n{text}\n")
     srt_path.write_text("\n".join(lines), encoding="utf-8")
     return True
 
@@ -2250,12 +2263,15 @@ def render_camera(src, work, cfg, with_subs):
     lz = "" if qp.get("plain") else ":flags=lanczos"
     entier = cc.get("game", "entier") != "zoom"     # entier = on voit tout l'écran du jeu
     TOP, LINE = 120, 8
-    CAM_H = 760 if entier else 640
-    G0 = TOP + LINE + CAM_H + LINE
-    GH = 1920 - G0
     ev = lambda n: max(2, int(n) // 2 * 2)
     cx, cy = ev(cam[0] * W), ev(cam[1] * H)
     cw, ch = min(ev(cam[2] * W), W - cx), min(ev(cam[3] * H), H - cy)
+    # Petite caméra dans le live = image très agrandie, donc floue : on lui laisse moins de hauteur
+    # (moins de zoom) et on donne la place au jeu.
+    up = 1080 / max(cw, 2)
+    CAM_H = (600 if up > 2.6 else 680 if up > 2.0 else 760) if entier else 640
+    G0 = TOP + LINE + CAM_H + LINE
+    GH = 1920 - G0
     # jeu : bande centrale, décalée si besoin pour ne pas reprendre la caméra
     gw = min(W, ev(1080 * H / GH))
     center = (W - gw) // 2
@@ -2266,6 +2282,9 @@ def render_camera(src, work, cfg, with_subs):
     gx = ev(min(choices, key=lambda g: (overlap(g), abs(g - center))))
 
     GFH = min(GH, ev(1080 * H / W))          # hauteur du jeu entier (608 pour un live 16:9)
+    # jeu un peu agrandi pour remplir la place (on coupe au plus 18 % sur les côtés, le centre reste visible)
+    ZH = min(GH, ev(GFH / 0.82))
+    ZW = ev(ZH * W / H)
     names = {"streamer": streamer_name(info.get("channel", "")),
              "plateforme": "YouTube" if info.get("platform") == "youtube" else "Twitch"}
     def fill(tpl):
@@ -2288,8 +2307,12 @@ def render_camera(src, work, cfg, with_subs):
 
     g = (f"color=c=0x0E0F13:s=1080x1920:r={fps}:d={dur}[bg0];"
          "[0:v]split=2[s1][s2];"
-         f"[s1]crop={cw}:{ch}:{cx}:{cy},scale=1080:{CAM_H}:force_original_aspect_ratio=increase{lz},"
-         f"crop=1080:{CAM_H},setsar=1,fps={fps}[cam];"
+         f"[s1]crop={cw}:{ch}:{cx}:{cy},"
+         + ("" if qp.get("plain") else "hqdn3d=2:2:4:4,")        # enlève les blocs de compression avant d'agrandir
+         + f"scale=1080:{CAM_H}:force_original_aspect_ratio=increase{lz},"
+         f"crop=1080:{CAM_H},setsar=1"
+         + ("" if qp.get("plain") else ",unsharp=7:7:0.8:5:5:0.0")
+         + f",fps={fps}[cam];"
          + (
          # jeu entier : toute l'image du live en largeur, la caméra floutée dedans (pas de visage en double),
          # et le même jeu flouté derrière pour remplir la place
@@ -2297,7 +2320,7 @@ def render_camera(src, work, cfg, with_subs):
          f"split=2[gf1][gf2];"
          f"[gf1]scale=1080:{GH}:force_original_aspect_ratio=increase,crop=1080:{GH},boxblur=24:4,"
          f"eq=brightness=-0.18,setsar=1,fps={fps}[gbg];"
-         f"[gf2]scale=1080:{GFH}{lz},setsar=1,fps={fps}[gfg];"
+         f"[gf2]scale={ZW}:{ZH}{lz},crop=1080:{ZH},setsar=1,fps={fps}[gfg];"
          f"[gbg][gfg]overlay=0:0:shortest=1[game];"
          if entier else
          f"[s2]crop={gw}:{H}:{gx}:0,scale=1080:{GH}:force_original_aspect_ratio=increase{lz},"
@@ -2310,13 +2333,13 @@ def render_camera(src, work, cfg, with_subs):
          f"[b3]drawtext=fontfile='{font}':expansion=none:text='{title}':fontsize=64:fontcolor=0x{tcol}:"
          f"x=(w-text_w)/2:y=({TOP}-text_h)/2,"
          f"drawtext=fontfile='{font}':expansion=none:text='{label}':fontsize=40:fontcolor=0x{ptxt}:"
-         f"box=1:boxcolor=0x{pill}@0.95:boxborderw=14:x=38:y={TOP + LINE + CAM_H - 78}"
+         f"box=1:boxcolor=0x{pill}@0.95:boxborderw=14:x=38:y={TOP + LINE + 30}"
          + _hook_filter(work, font, c1, G0 + 80) + ",format=yuv420p")
     if with_subs and (work / "subs.srt").exists():
         fontname = "Anton" if font.endswith("Anton-Regular.ttf") else \
             "Liberation Sans Narrow" if "Narrow" in font else "DejaVu Sans"
         _srt_to_ass_plain(work / "subs.srt", work / "subs.ass", fontname, 84 if fontname == "Anton" else 76,
-                          G0 + GFH + 36 if entier else G0 + int(GH * 0.68))
+                          G0 - 52)        # sur la jonction caméra / jeu : zone visible, rien n'est caché
         g += f",subtitles=subs.ass:fontsdir='{Path(font).parent}'"
     g += _finish_filters(qp) + "[v]"
     out = work / "final.mp4"
