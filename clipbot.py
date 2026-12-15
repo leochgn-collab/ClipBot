@@ -874,6 +874,57 @@ def pick_highlights(levels, length, count, blocked=(), min_gap=120, boosts=(), s
     return sorted(picks)
 
 
+def vod_chapters(cfg, vod_id, vod_url):
+    """Chapitres d'une rediffusion Twitch = jeux joués pendant le live [(début, fin, jeu)].
+    Liste vide si Twitch n'en donne pas (un seul jeu pendant tout le live)."""
+    if vod_id.startswith("yt-"):
+        return []
+    f = resolve(cfg.get("work_dir", "work")) / "vodcache" / f"{vod_id}.chapters.json"
+    if f.exists() and time.time() - f.stat().st_mtime < 6 * 3600:
+        try:
+            return [tuple(x) for x in json.loads(f.read_text())]
+        except ValueError:
+            pass
+    try:
+        with yt_dlp.YoutubeDL({**ydl_base_opts(cfg), "skip_download": True}) as y:
+            info = y.extract_info(vod_url, download=False)
+    except Exception as e:
+        log.warning("Jeux joués dans la rediffusion %s inconnus : %s", vod_id, str(e)[:150])
+        return []
+    ch = [(float(c.get("start_time") or 0), float(c.get("end_time") or 0), c.get("title") or "")
+          for c in info.get("chapters") or []]
+    if not ch and info.get("game"):
+        ch = [(0.0, float(info.get("duration") or 10 ** 7), info["game"])]
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(ch))
+    if len(ch) > 1:
+        log.info("Rediffusion %s : %s", vod_id, " → ".join(dict.fromkeys(c[2] for c in ch)))
+    return ch
+
+
+def horaires_fmt(sec):
+    sec = int(sec or 0)
+    return f"{sec // 3600}h{sec % 3600 // 60:02d}"
+
+
+def _game_key(name):
+    return re.sub(r"[^a-z0-9]", "", (name or "").lower())
+
+
+def in_allowed_game(cfg, c, chapters):
+    """Le passage est-il joué sur un jeu autorisé (ex. GTA 6) ? Sans chapitres : on garde."""
+    games = {_game_key(g) for g in (cfg["sources"].get("twitch") or {}).get("games") or [] if str(g).strip()}
+    if not games or not chapters:
+        return True
+    start = float(c.get("start") or 0)
+    end = float(c.get("end") or start + 30)
+    inside = 0.0
+    for a, b, title in chapters:
+        if _game_key(title) in games or any(g and g in _game_key(title) for g in games):
+            inside += max(0.0, min(b, end) - max(a, start))
+    return inside >= 0.8 * max(1.0, end - start)      # au moins 80 % du passage sur le bon jeu
+
+
 def collect_vods(cfg, tw, login, scan=True):
     """Rediffusions récentes d'une chaîne, analysées (son + empreinte)."""
     vcfg = cfg["sources"]["twitch"].get("vods") or {}
@@ -905,7 +956,8 @@ def collect_vods(cfg, tw, login, scan=True):
             else:
                 log.error("Rediffusion %s illisible : %s", v["id"], e)
             continue
-        vods[v["id"]] = {**v, "levels": levels, "feats": feats, "login": login}
+        vods[v["id"]] = {**v, "levels": levels, "feats": feats, "login": login,
+                         "chapters": vod_chapters(cfg, v["id"], v["url"])}
     return vods
 
 
@@ -1230,7 +1282,15 @@ def vod_candidates(cfg, login, vods, clips, state, moments, model, scan=True, ow
         for c1 in clipper_added:
             if series_left > 0:
                 series_left -= try_series(c1)
-    return out
+    # Seulement les passages joués sur un jeu autorisé (un live « GTA » peut finir sur un autre jeu)
+    kept = []
+    for c in out:
+        vid = c["source_id"].split(":")[1] if c["source_id"].startswith("vod:") else None
+        if vid in vods and not in_allowed_game(cfg, c, vods[vid].get("chapters") or []):
+            log.info("Ignoré (autre jeu que ceux choisis) : %s à %s", c["channel"], horaires_fmt(c.get("start")))
+            continue
+        kept.append(c)
+    return kept
 
 
 _deep_budget = {"left": 0}
@@ -1886,7 +1946,7 @@ def _gray_frames(src, n=12, width=960):
     return frames
 
 
-def _find_faces(frames):
+def _find_faces(frames, max_frac=0.30):
     """Visages trouvés image par image : [(index_image, x, y, w, h), ...]."""
     import cv2
     import os.path
@@ -1902,7 +1962,7 @@ def _find_faces(frames):
     for i, g in enumerate(frames):
         eq = cv2.equalizeHist(g)
         H = g.shape[0]
-        mx = (int(H * 0.30), int(H * 0.30))      # visage énorme = caméra plein écran, pas d'incrustation
+        mx = (int(H * max_frac), int(H * max_frac))   # visage énorme = caméra plein écran, pas d'incrustation
         found = []
         for k, c in enumerate(casc):
             if c is None:
@@ -2075,6 +2135,26 @@ def manual_cam(cfg, channel):
     return None
 
 
+def _box_has_face(src, box, need=2):
+    """Vérifie qu'il y a bien un visage dans ce cadre sur ce clip (le streamer a pu changer de jeu
+    et de disposition : l'ancien cadre tomberait alors sur le jeu)."""
+    import cv2
+    frames = _gray_frames(src, n=10, width=1280)
+    crops = []
+    for g in frames:
+        H, W = g.shape
+        x, y, w, h = box
+        cr = g[int(y * H):int((y + h) * H), int(x * W):int((x + w) * W)]
+        if cr.size == 0 or min(cr.shape) < 24:
+            continue
+        if cr.shape[0] < 360:                 # petite caméra : on l'agrandit pour la détection
+            k = 360 / cr.shape[0]
+            cr = cv2.resize(cr, (int(cr.shape[1] * k), 360))
+        crops.append(cr)
+    hits = {f[0] for f in _find_faces(crops, max_frac=0.9)} if crops else set()
+    return len(hits) >= need
+
+
 def facecam_box(src, c, cfg=None):
     """Caméra du clip : position réglée à la main, sinon détectée, sinon celle déjà trouvée pour ce streamer."""
     if cfg is not None:
@@ -2105,8 +2185,16 @@ def facecam_box(src, c, cfg=None):
         return box
     old = mem.get(key)
     if old and time.time() - old.get("t", 0) < 30 * 86400:
-        log.info("Caméra pas visible sur ce clip : cadre déjà connu pour %s", c.get("channel"))
-        return tuple(old["box"])
+        try:
+            ok = _box_has_face(src, tuple(old["box"]))
+        except Exception as e:
+            log.warning("Vérification de l'ancien cadre caméra impossible : %s", e)
+            ok = False
+        if ok:
+            log.info("Caméra pas trouvée seule : cadre déjà connu pour %s (visage vérifié)", c.get("channel"))
+            return tuple(old["box"])
+        log.info("Ancien cadre caméra de %s vide sur ce clip (disposition différente) : présentation de secours",
+                 c.get("channel"))
     return None
 
 
