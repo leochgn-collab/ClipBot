@@ -59,6 +59,8 @@ def all_scripts():
     """Bibliothèque + tes scripts, chacun vérifié (les scripts invalides sont ignorés)."""
     out = []
     for s in _load(LIBRARY) + [dict(x, source="perso") for x in _load(PERSO) if isinstance(x, dict)]:
+        if s.get("format") == "film" and s.get("plans") and "hook" not in s:
+            s["hook"] = {"lines": s["plans"][0].get("titre") or [s["id"]]}      # pour les listes et l'historique
         err = check_script(s)
         if err:
             log.warning("Script de reel « %s » ignoré : %s", s.get("id", "?"), err)
@@ -71,9 +73,23 @@ def check_script(s):
     """Renvoie un message d'erreur, ou None si le script est utilisable."""
     if not isinstance(s, dict) or not re.fullmatch(r"[a-z0-9-]{2,60}", str(s.get("id", ""))):
         return "id manquant (lettres minuscules, chiffres et tirets)"
+    if s.get("format") == "film":
+        pass
     hook = s.get("hook") or {}
-    if not (isinstance(hook.get("lines"), list) and len(hook["lines"]) == 3 and hook.get("voice")):
+    if s.get("format") != "film" and not (isinstance(hook.get("lines"), list) and len(hook["lines"]) == 3 and hook.get("voice")):
         return "accroche : 3 lignes (« lines ») et une phrase (« voice ») obligatoires"
+    if s.get("format") == "film":                        # film : une suite de plans courts
+        plans = s.get("plans") or []
+        if not 3 <= len(plans) <= 18:
+            return "un film a de 3 à 18 plans"
+        for i, pl in enumerate(plans, 1):
+            if pl.get("plan") not in ("large", "moyen", "gros", "tres_gros", "ecran"):
+                return f"plan {i} : « plan » = large, moyen, gros, tres_gros ou ecran"
+            if pl.get("qui") and pl["qui"] not in (s.get("persos") or {}) and pl["qui"] != "voix":
+                return f"plan {i} : personnage « {pl['qui']} » absent de « persos »"
+        if not (s.get("plans")[0].get("titre")):
+            return "le 1er plan doit avoir un « titre » (accroche, 3 lignes)"
+        return None
     steps = s.get("steps") or []
     if not 1 <= len(steps) <= (10 if s.get("format") == "sms" else 5):
         return "de 1 à 5 étapes (10 messages pour une conversation)"
@@ -234,6 +250,65 @@ async def _tts_one(text, voice, rate, path, pitch="+0Hz"):
     return words
 
 
+# Voix des personnages du film : (voix, hauteur) — chacun sa voix, pour qu'on les reconnaisse
+CHAR_VOICES = {"boss": ("fr-FR-HenriNeural", "-6Hz"), "client": ("fr-FR-HenriNeural", "+4Hz"),
+               "pote": ("fr-FR-RemyMultilingualNeural", "+8Hz"), "cliente": ("fr-FR-DeniseNeural", "+0Hz"),
+               "mamie": ("fr-FR-VivienneMultilingualNeural", "-4Hz"), "prof": ("fr-FR-DeniseNeural", "-3Hz")}
+
+
+def voice_envelope(path, fps=FPS):
+    """Volume de la voix image par image (0 à 1) : la bouche du personnage suit vraiment ce qu'il dit."""
+    from array import array
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "s16le", "-ac", "1", "-ar", "16000", "-"],
+                       capture_output=True, timeout=120)
+    a = array("h")
+    a.frombytes(r.stdout[: len(r.stdout) // 2 * 2])
+    step = 16000 // fps
+    env = []
+    for i in range(0, len(a), step):
+        chunk = a[i:i + step]
+        if not chunk:
+            break
+        env.append((sum(x * x for x in chunk[::4]) / max(1, len(chunk[::4]))) ** 0.5)
+    top = sorted(env)[int(len(env) * 0.95)] if env else 1
+    return [round(min(1.0, e / (top or 1)), 2) for e in env]
+
+
+def build_film(cfg, script, work):
+    """Plans du film : chaque réplique a sa voix, sa durée, ses mots minutés et l'enveloppe de la bouche."""
+    rc = rcfg(cfg)
+    rate, pitch, gap = STYLES.get(rc.get("style", "dynamique"), STYLES["dynamique"])
+    me_voice = rc.get("voice", "fr-FR-RemyMultilingualNeural")
+    persos = script.get("persos") or {}
+    with_voice = rc.get("voix", True)
+    t, shots, audio = 0.0, [], []
+    for i, pl in enumerate(script["plans"]):
+        sh = dict(pl)
+        text = _clean_voice(pl.get("dit", ""))
+        words, dur, env, mp3 = [], 0.0, [], None
+        if text and with_voice:
+            style = (persos.get(pl.get("qui")) or {}).get("style", pl.get("qui"))
+            v, ptch = (me_voice, pitch) if style == "moi" else CHAR_VOICES.get(style, (rc.get("voice2", "fr-FR-DeniseNeural"), "+0Hz"))
+            mp3 = work / f"voix{i}.mp3"
+            try:
+                words = asyncio.run(_tts_one(text, v, rate, mp3, ptch))
+                dur = media_duration(mp3)
+                env = voice_envelope(mp3)
+            except Exception as e:
+                log.warning("Voix off impossible (%s) : film sans voix", str(e)[:200])
+                with_voice, mp3, words, dur, env = False, None, [], 0.0, []
+        if text and not dur:
+            dur = max(1.0, len(text) / 15.0)
+        length = round(max(1.1, float(pl.get("duree") or 0), (dur + gap) if text else 1.4), 3)
+        sh.update(t0=round(t, 3), t1=round(t + length, 3), env=env,
+                  words=caption_words(text, words, dur) if text else [],
+                  nom=(persos.get(pl.get("qui")) or {}).get("nom", pl.get("qui")))
+        shots.append(sh)
+        audio.append(mp3)
+        t += length
+    return shots, (audio if any(audio) else [])
+
+
 def media_duration(path):
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
                        capture_output=True, text=True, timeout=60)
@@ -341,7 +416,10 @@ def film(scenes, script, work, cfg, theme="nuit"):
     shutil.copytree(BASE / "reels", page_dir)
     data = {"scenes": scenes, "brand": rcfg(cfg).get("brand", ""), "theme": theme,
             "format": script.get("format"), "contact": script.get("contact"), "avatarColor": script.get("avatar_color")}
-    html = (page_dir / "template.html").read_text(encoding="utf-8").replace(
+    tpl = "template.html"
+    if script.get("format") == "film":
+        data, tpl = {"persos": script.get("persos") or {}, "shots": scenes}, "film.html"
+    html = (page_dir / tpl).read_text(encoding="utf-8").replace(
         "<script>", "<script>window.SCRIPT=" + json.dumps(data, ensure_ascii=False) + ";</script><script>", 1)
     (page_dir / "reel.html").write_text(html, encoding="utf-8")
     files = []
@@ -391,7 +469,7 @@ def assemble(files, scenes, audio, work):
         # chaque phrase calée au début de sa scène (complétée par du silence)
         inputs, chains = [], []
         for i, (a, sc) in enumerate(zip(audio, scenes)):
-            inputs += ["-i", a.name]
+            inputs += ["-i", a.name] if a else ["-f", "lavfi", "-t", f"{sc['t1'] - sc['t0']:.3f}", "-i", "anullsrc=r=44100:cl=mono"]
             chains.append(f"[{i + 1}:a]aresample=44100,apad=whole_dur={sc['t1'] - sc['t0']:.3f},"
                           f"atrim=0:{sc['t1'] - sc['t0']:.3f}[a{i}]")
         mix = ";".join(chains) + ";" + "".join(f"[a{i}]" for i in range(len(audio))) + \
@@ -432,7 +510,10 @@ def make_reel(cfg, only=None, dry_run=False):
     work_root.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="reel-", dir=work_root))
     try:
-        scenes, audio = build_scenes(cfg, script, work)
+        if script.get("format") == "film":
+            scenes, audio = build_film(cfg, script, work)
+        else:
+            scenes, audio = build_scenes(cfg, script, work)
         clipbot.progress("Reel animé : animation", f"{len(scenes)} scènes, {scenes[-1]['t1']:.0f} s")
         # une ambiance différente à chaque reel (sauf si le script en impose une) : miniatures variées
         theme = script.get("decor") if script.get("decor") in THEMES else \

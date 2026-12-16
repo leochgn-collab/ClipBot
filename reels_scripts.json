@@ -1,5 +1,211 @@
 [
  {
+  "id": "film-boss-20min",
+  "theme": "plugins",
+  "format": "film",
+  "genre": "Films (nouveau niveau)",
+  "persos": {
+   "moi": {
+    "style": "moi",
+    "nom": "Moi"
+   },
+   "boss": {
+    "style": "boss",
+    "nom": "Le boss"
+   }
+  },
+  "plans": [
+   {
+    "lieu": "bureau",
+    "plan": "moyen",
+    "bureau": true,
+    "heure": "13:40",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "tape",
+      "emo": "content"
+     }
+    ],
+    "titre": [
+     "Mon boss",
+     "M'A FAIT ÇA",
+     "20 min avant le rendez-vous"
+    ],
+    "qui": "moi",
+    "dit": "Vingt minutes avant mon rendez-vous client…"
+   },
+   {
+    "lieu": "bureau",
+    "plan": "large",
+    "heure": "13:40",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 330,
+      "action": "idle"
+     },
+     {
+      "id": "boss",
+      "x": 760,
+      "de": 1250,
+      "action": "montre",
+      "emo": "colere"
+     }
+    ],
+    "qui": "boss",
+    "dit": "T'as préparé le rendez-vous de 14 h ?"
+   },
+   {
+    "lieu": "bureau",
+    "plan": "gros",
+    "secousse": true,
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "choque",
+      "emo": "choque"
+     }
+    ],
+    "qui": "moi",
+    "dit": "Euh… pas encore."
+   },
+   {
+    "lieu": "bureau",
+    "plan": "gros",
+    "persos": [
+     {
+      "id": "boss",
+      "x": 540,
+      "action": "montre",
+      "emo": "colere"
+     }
+    ],
+    "qui": "boss",
+    "dit": "Il arrive dans vingt minutes !"
+   },
+   {
+    "lieu": "bureau",
+    "plan": "tres_gros",
+    "duree": 1.1,
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "idle",
+      "emo": "gene"
+     }
+    ]
+   },
+   {
+    "lieu": "bureau",
+    "plan": "moyen",
+    "bureau": true,
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "explique",
+      "emo": "content"
+     }
+    ],
+    "qui": "moi",
+    "dit": "Pas de panique. J'ai le plugin Sales de Claude."
+   },
+   {
+    "plan": "ecran",
+    "ecran": {
+     "type": "chat",
+     "badge": "Plugin Sales",
+     "user": "Prépare mon rendez-vous de 14 h avec la société Durand",
+     "reply": "C'est parti, voici ta fiche :",
+     "items": [
+      "Actus de l'entreprise",
+      "Qui sera présent",
+      "Questions à poser"
+     ]
+    },
+    "qui": "moi",
+    "dit": "Il fait la recherche sur l'entreprise, ses actus et les questions à poser."
+   },
+   {
+    "plan": "ecran",
+    "ecran": {
+     "type": "fichier",
+     "titre": "Fichier créé",
+     "nom": "Fiche-rdv-Durand.pdf",
+     "label": "Prête"
+    },
+    "qui": "moi",
+    "dit": "Deux minutes plus tard, la fiche est prête."
+   },
+   {
+    "lieu": "bureau",
+    "plan": "large",
+    "heure": "13:44",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 330,
+      "action": "hanches",
+      "emo": "content"
+     },
+     {
+      "id": "boss",
+      "x": 740,
+      "action": "tient_feuille",
+      "emo": "choque"
+     }
+    ],
+    "qui": "boss",
+    "dit": "Attends… c'est mieux que ce que je fais en trente minutes."
+   },
+   {
+    "lieu": "bureau",
+    "plan": "gros",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "idle",
+      "emo": "content"
+     }
+    ],
+    "qui": "moi",
+    "dit": "Le plugin Sales prépare tes rendez-vous à ta place."
+   },
+   {
+    "lieu": "bureau",
+    "plan": "moyen",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "salue",
+      "emo": "content"
+     }
+    ],
+    "titre": [
+     "Commente",
+     "« SALES »",
+     "pour le tuto"
+    ],
+    "qui": "moi",
+    "dit": "Commente SALES et je te montre comment l'installer."
+   }
+  ],
+  "legende": "Mon boss m'a fait ça 20 min avant le rendez-vous 😰 Le plugin Sales de Claude m'a sauvé.\n💬 Commente « SALES » pour le tuto.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "plugin",
+   "vente",
+   "sketch"
+  ]
+ },
+ {
   "id": "3-fonctions-cachees",
   "hook": {
    "lines": [
