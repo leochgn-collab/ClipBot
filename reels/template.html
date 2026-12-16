@@ -83,6 +83,7 @@ text{font-family:"ReelFont",Inter,"DejaVu Sans",sans-serif}
 <g id="panel" filter="url(#sh)" opacity="0"></g>
 <g id="fx"></g>
 </g>
+<g id="sms"></g>
 <g id="title"></g><g id="badge"></g><g id="caps"></g>
 <g id="brand" opacity=".85"></g>
 <rect id="fade" width="1080" height="1920" fill="#0b1222" opacity="0"/>
@@ -314,10 +315,62 @@ function burst(g,x,y,age,col="#f5c518"){
     el("line",{x1:x+Math.cos(an)*r1,y1:y+Math.sin(an)*r1,x2:x+Math.cos(an)*r2,y2:y+Math.sin(an)*r2,
       stroke:col,"stroke-width":7*(1-a)+1,"stroke-linecap":"round",opacity:1-a},g);}
 }
+// ---------- Format « fausse conversation SMS » : les messages arrivent un par un ----------
+function drawSMS(t, sc, idx, local){
+  const g=$("sms"); g.innerHTML="";
+  $("world").setAttribute("opacity",0);
+  // fond + téléphone
+  el("rect",{x:0,y:0,width:1080,height:1920,fill:TH.dark?"#dfe6f2":"#0b0f1a"},g);
+  const shake = sc.shake && local<0.5 ? Math.sin(local*80)*10*(1-local/0.5) : 0;
+  const ph=el("g",{transform:`translate(${shake},0)`},g);
+  el("rect",{x:60,y:560,width:960,height:1360,rx:60,fill:"#f2f2f7"},ph);
+  el("rect",{x:60,y:560,width:960,height:170,rx:60,fill:"#ffffff"},ph);
+  el("rect",{x:60,y:680,width:960,height:50,fill:"#ffffff"},ph);
+  el("circle",{cx:540,cy:620,r:38,fill:S.avatarColor||"#9aa6c2"},ph);
+  el("text",{x:540,y:633,"text-anchor":"middle","font-size":36,"font-weight":800,fill:"#fff"},ph,String(S.contact||"?")[0].toUpperCase());
+  el("text",{x:540,y:705,"text-anchor":"middle","font-size":34,"font-weight":700,fill:"#1b2238"},ph,S.contact||"");
+  // messages déjà envoyés (scènes « msg » jusqu'à celle-ci)
+  const msgs=SCENES.filter((x,i)=>x.kind==="msg"&&(i<idx||(i===idx&&x.kind==="msg")));
+  const lines=[]; let y=0;
+  msgs.forEach((m,i)=>{
+    const L=wrap(m.text,24).slice(0,6), h=34+L.length*50;
+    lines.push({m,L,h,y}); y+=h+24;
+  });
+  const bottom=1820, top=760, total=y;
+  const scroll=Math.max(0,total-(bottom-top));
+  const cur=SCENES[idx];
+  lines.forEach((o,i)=>{
+    const last = i===lines.length-1 && cur.kind==="msg";
+    const a = last ? back(clamp(local/0.3)) : 1;
+    // l'autre « écrit… » avant que son message apparaisse
+    const me=o.m.side!=="autre", w=Math.max(...o.L.map(l=>l.length))*24+60;
+    const x0= me? 1000-w : 80, yy=top+o.y-scroll;
+    if(yy+o.h<top-10) return;
+    const gg=el("g",{transform:`translate(${me?1000:80},${yy}) scale(${a}) translate(${me?-1000:-80},${-yy})`,opacity:clamp(a*1.5)},ph);
+    el("rect",{x:x0,y:yy,width:w,height:o.h,rx:34,fill:me?"#0a84ff":"#e5e5ea"},gg);
+    o.L.forEach((l,j)=>el("text",{x:x0+30,y:yy+60+j*50,"font-size":40,"font-weight":600,fill:me?"#fff":"#111"},gg,l));
+  });
+  if(cur.kind==="msg" && cur.side==="autre" && local<0.25){ /* bulle « en train d'écrire » juste avant */ }
+  if(cur.kind==="msg" && local>cur.t1-cur.t0-0.6 && SCENES[idx+1] && SCENES[idx+1].side==="autre"){
+    const ty=top+total-scroll; const d=Math.floor(local*6)%3;
+    el("rect",{x:80,y:ty,width:150,height:76,rx:38,fill:"#e5e5ea"},ph);
+    for(let k=0;k<3;k++) el("circle",{cx:120+k*36,cy:ty+38,r:11,fill:k===d?"#6b6b70":"#a5a5ab"},ph);
+  }
+  // heure en haut, discrète
+  if(cur.time) el("text",{x:540,y:530,"text-anchor":"middle","font-size":30,"font-weight":700,fill:TH.dark?"#4b5a7a":"#8b93a1"},g,cur.time);
+}
+
 function draw(t){
   const sc=SCENES.find(s=>t>=s.t0&&t<s.t1)||SCENES[SCENES.length-1];
   if(!sc) return;
   window.__cover = sc.kind==="hook";             // accroche : titre en entier dès la 1re image (= miniature)
+  if(S.format==="sms"){
+    const idx0=SCENES.indexOf(sc), loc=t-sc.t0;
+    drawSMS(t, sc, idx0, loc);
+    drawTitle(sc.kind==="msg"?null:sc.lines, loc); drawBadge({},0); $("caps").innerHTML="";
+    $("fade").setAttribute("opacity", t>DURATION-0.35 ? clamp((t-(DURATION-0.35))/0.35) : 0);
+    return;
+  }
   const local=t-sc.t0, len=sc.t1-sc.t0;
   const idx=SCENES.indexOf(sc);
   $("world").setAttribute("transform", camera(sc, idx, local, len));

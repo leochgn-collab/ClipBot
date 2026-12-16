@@ -2977,5 +2977,1198 @@
    "sketch"
   ],
   "format": "sketch"
+ },
+ {
+  "id": "sms-papa-3h",
+  "theme": "tech",
+  "format": "sms",
+  "genre": "Conversations SMS",
+  "contact": "Papa",
+  "avatar_color": "#ff7a59",
+  "decor": "nuit",
+  "hook": {
+   "lines": [
+    "Mon père m'écrit",
+    "À 3 H DU MATIN",
+    "…"
+   ],
+   "voice": "Mon père m'a écrit à trois heures du matin…"
+  },
+  "steps": [
+   {
+    "side": "autre",
+    "text": "Tu dors ?",
+    "time": "03:12"
+   },
+   {
+    "side": "autre",
+    "text": "J'ai cliqué sur un lien pour récupérer un colis"
+   },
+   {
+    "side": "moi",
+    "text": "Papa… t'as rien commandé"
+   },
+   {
+    "side": "autre",
+    "text": "Ils m'ont demandé ma carte bancaire pour 1,99 €",
+    "shake": true
+   },
+   {
+    "side": "moi",
+    "text": "NON. Appelle ta banque et fais opposition tout de suite !"
+   },
+   {
+    "side": "autre",
+    "text": "C'est fait… ils ont bloqué la carte",
+    "time": "03:31"
+   },
+   {
+    "side": "moi",
+    "text": "Et la prochaine fois tu ne cliques sur rien 😅"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Partage",
+    "À TES PARENTS",
+    "ça peut les sauver"
+   ],
+   "voice": "Partage cette vidéo à tes parents, ça peut leur éviter une arnaque.",
+   "word": "PAPA"
+  },
+  "legende": "Mon père m'écrit à 3 h du matin… 😳 Partage à tes parents.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "humour",
+   "arnaque",
+   "sms"
+  ]
+ },
+ {
+  "id": "sms-mamie-box",
+  "theme": "tech",
+  "format": "sms",
+  "genre": "Conversations SMS",
+  "contact": "Mamie",
+  "avatar_color": "#8b5cf6",
+  "decor": "jour",
+  "hook": {
+   "lines": [
+    "Mamie a",
+    "« CASSÉ »",
+    "Internet"
+   ],
+   "voice": "Mamie m'a dit qu'elle avait cassé Internet."
+  },
+  "steps": [
+   {
+    "side": "autre",
+    "text": "Mon ordinateur n'a plus Internet !! 😱",
+    "shake": true,
+    "time": "14:05"
+   },
+   {
+    "side": "moi",
+    "text": "Tu as redémarré la box ?"
+   },
+   {
+    "side": "autre",
+    "text": "C'est quoi la box ?"
+   },
+   {
+    "side": "moi",
+    "text": "Le boîtier blanc à côté de la télé"
+   },
+   {
+    "side": "autre",
+    "text": "Ah… je l'ai débranché pour mettre l'aspirateur"
+   },
+   {
+    "side": "moi",
+    "text": "…"
+   },
+   {
+    "side": "autre",
+    "text": "Ça remarche !! Tu es un génie mon chéri ❤️",
+    "time": "14:12"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Identifie",
+    "LE TECHNICIEN",
+    "de ta famille"
+   ],
+   "voice": "Identifie le technicien de ta famille en commentaire.",
+   "word": "MAMIE"
+  },
+  "legende": "Mamie a « cassé » Internet 😂 Identifie le technicien de ta famille.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "humour",
+   "famille",
+   "wifi"
+  ]
+ },
+ {
+  "id": "sms-insta-pirate",
+  "theme": "tech",
+  "format": "sms",
+  "genre": "Conversations SMS",
+  "contact": "Lucas",
+  "avatar_color": "#3ecf8e",
+  "decor": "gaming",
+  "hook": {
+   "lines": [
+    "Mon pote",
+    "S'EST FAIT PIRATER",
+    "son Insta"
+   ],
+   "voice": "Mon pote s'est fait pirater son compte Insta."
+  },
+  "steps": [
+   {
+    "side": "autre",
+    "text": "Mon Insta est piraté, je peux plus me connecter 😭",
+    "shake": true,
+    "time": "21:40"
+   },
+   {
+    "side": "moi",
+    "text": "Tu avais la double authentification ?"
+   },
+   {
+    "side": "autre",
+    "text": "La quoi ?"
+   },
+   {
+    "side": "moi",
+    "text": "Va sur la page d'aide d'Instagram pour les comptes piratés, il y a une procédure"
+   },
+   {
+    "side": "autre",
+    "text": "Ok… c'est bon, récupéré !!",
+    "time": "22:15"
+   },
+   {
+    "side": "moi",
+    "text": "Maintenant active la double authentification, sinon ça recommence"
+   },
+   {
+    "side": "autre",
+    "text": "C'est fait. Merci frérot 🙏"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Active",
+    "LA DOUBLE",
+    "authentification maintenant"
+   ],
+   "voice": "Active la double authentification maintenant, ça prend une minute.",
+   "word": "2FA"
+  },
+  "legende": "Mon pote s'est fait pirater son Insta 😭 Active la double authentification.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "humour",
+   "instagram",
+   "securite"
+  ]
+ },
+ {
+  "id": "sms-telephone-ecoute",
+  "theme": "tech",
+  "format": "sms",
+  "genre": "Conversations SMS",
+  "contact": "Inès",
+  "avatar_color": "#ff2d8c",
+  "decor": "coucher",
+  "hook": {
+   "lines": [
+    "« Mon téléphone",
+    "M'ÉCOUTE »",
+    "vraiment ?"
+   ],
+   "voice": "Est-ce que ton téléphone t'écoute vraiment ?"
+  },
+  "steps": [
+   {
+    "side": "autre",
+    "text": "Je parle de baskets et 2 min après j'ai une pub de baskets 😳",
+    "time": "18:22"
+   },
+   {
+    "side": "moi",
+    "text": "Pas besoin de t'écouter pour ça"
+   },
+   {
+    "side": "autre",
+    "text": "Alors comment ils savent ??"
+   },
+   {
+    "side": "moi",
+    "text": "Tes recherches, ta position, les sites que tu visites, tes amis…"
+   },
+   {
+    "side": "autre",
+    "text": "C'est pire en fait 💀",
+    "shake": true
+   },
+   {
+    "side": "moi",
+    "text": "Va dans les réglages et limite le suivi publicitaire"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Abonne-toi",
+    "POUR PLUS",
+    "de vérités tech"
+   ],
+   "voice": "Abonne-toi pour plus de vérités sur la tech.",
+   "word": "PUB"
+  },
+  "legende": "Ton téléphone t'écoute vraiment ? 👂 La vraie réponse.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "humour",
+   "vieprivee",
+   "pub"
+  ]
+ },
+ {
+  "id": "technicien-ep1-ecran-noir",
+  "theme": "tech",
+  "format": "sketch",
+  "genre": "Le technicien de la famille",
+  "decor": "coucher",
+  "hook": {
+   "lines": [
+    "Le technicien",
+    "DE LA FAMILLE",
+    "épisode 1"
+   ],
+   "voice": "Le technicien de la famille, épisode un.",
+   "pose": "triste"
+  },
+  "steps": [
+   {
+    "title": "Dimanche, 14 h",
+    "voice": "Mon ordinateur est mort, l'écran est tout noir !",
+    "pose": "telephone",
+    "speaker": "TONTON"
+   },
+   {
+    "title": "",
+    "voice": "Il est allumé ? Le petit voyant est vert ?",
+    "pose": "reflechit"
+   },
+   {
+    "title": "",
+    "voice": "Euh… attends… Ah. Il n'était pas branché.",
+    "pose": "telephone",
+    "speaker": "TONTON"
+   },
+   {
+    "title": "",
+    "voice": "Trente minutes de route pour une prise.",
+    "pose": "triste"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Abonne-toi",
+    "POUR LA SUITE",
+    "épisode 2"
+   ],
+   "voice": "Abonne-toi pour la suite du technicien de la famille.",
+   "word": "SUITE"
+  },
+  "legende": "Le technicien de la famille, épisode 1 📞😩 Identifie le tien.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "humour",
+   "famille",
+   "technicien",
+   "serie"
+  ]
+ },
+ {
+  "id": "technicien-ep2-imprimante",
+  "theme": "tech",
+  "format": "sketch",
+  "genre": "Le technicien de la famille",
+  "decor": "jour",
+  "hook": {
+   "lines": [
+    "Le technicien",
+    "DE LA FAMILLE",
+    "épisode 2"
+   ],
+   "voice": "Le technicien de la famille, épisode deux.",
+   "pose": "triste"
+  },
+  "steps": [
+   {
+    "title": "Lundi, 19 h",
+    "voice": "L'imprimante ne veut pas imprimer, j'ai cliqué quarante fois !",
+    "pose": "surpris",
+    "speaker": "MAMAN"
+   },
+   {
+    "title": "",
+    "voice": "Quarante fois ?",
+    "pose": "surpris"
+   },
+   {
+    "title": "",
+    "voice": "Ouvre la file d'attente d'impression et annule tout ce qui est bloqué.",
+    "pose": "montre",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "File d'impression",
+     "items": [
+      "Ouvrir la file",
+      "Tout annuler",
+      "Relancer"
+     ]
+    }
+   },
+   {
+    "title": "Cinq minutes plus tard",
+    "voice": "Ça marche ! Bon… quarante pages viennent de sortir.",
+    "pose": "content",
+    "speaker": "MAMAN"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Abonne-toi",
+    "POUR LA SUITE",
+    "épisode 3"
+   ],
+   "voice": "Abonne-toi pour la suite du technicien de la famille.",
+   "word": "SUITE"
+  },
+  "legende": "Le technicien de la famille, épisode 2 🖨️ L'imprimante.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "humour",
+   "famille",
+   "technicien",
+   "serie"
+  ]
+ },
+ {
+  "id": "technicien-ep3-wifi",
+  "theme": "tech",
+  "format": "sketch",
+  "genre": "Le technicien de la famille",
+  "decor": "menthe",
+  "hook": {
+   "lines": [
+    "Le technicien",
+    "DE LA FAMILLE",
+    "épisode 3"
+   ],
+   "voice": "Le technicien de la famille, épisode trois.",
+   "pose": "triste"
+  },
+  "steps": [
+   {
+    "title": "Samedi, 20 h",
+    "voice": "C'est quoi déjà le mot de passe du Wi-Fi ?",
+    "pose": "reflechit",
+    "speaker": "PAPA"
+   },
+   {
+    "title": "",
+    "voice": "Il est écrit sous la box.",
+    "pose": "montre"
+   },
+   {
+    "title": "",
+    "voice": "Il y a plein de chiffres et de lettres, c'est lequel ?",
+    "pose": "reflechit",
+    "speaker": "PAPA"
+   },
+   {
+    "title": "",
+    "voice": "Tous, Papa. C'est tout ça, le mot de passe.",
+    "pose": "triste"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Abonne-toi",
+    "POUR LA SUITE",
+    "épisode 4"
+   ],
+   "voice": "Abonne-toi pour la suite du technicien de la famille.",
+   "word": "SUITE"
+  },
+  "legende": "Le technicien de la famille, épisode 3 📶 Le mot de passe du Wi-Fi.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "humour",
+   "famille",
+   "technicien",
+   "serie"
+  ]
+ },
+ {
+  "id": "abonnements-oublies",
+  "theme": "tech",
+  "genre": "Choc + révélation",
+  "decor": "bureau",
+  "hook": {
+   "lines": [
+    "Tu paies peut-être",
+    "200 € PAR AN",
+    "sans le savoir"
+   ],
+   "voice": "Tu paies peut-être deux cents euros par an sans le savoir.",
+   "pose": "surpris"
+  },
+  "steps": [
+   {
+    "title": "Les abonnements oubliés",
+    "sub": "",
+    "voice": "Essais gratuits oubliés, applis jamais ouvertes : elles continuent de prélever chaque mois.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Prélèvements",
+     "items": [
+      "Essai gratuit oublié",
+      "Appli de sport",
+      "Stockage en ligne",
+      "Jeu mobile"
+     ]
+    },
+    "pose": "triste"
+   },
+   {
+    "title": "Où les trouver",
+    "sub": "",
+    "voice": "Sur iPhone : Réglages, ton nom, Abonnements. Sur Android : Play Store, ton profil, Paiements et abonnements.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Abonnements",
+     "items": [
+      "iPhone : Réglages > ton nom",
+      "Android : Play Store > profil"
+     ]
+    }
+   },
+   {
+    "title": "Fais le tri",
+    "sub": "",
+    "voice": "Résilie ce que tu n'utilises plus, et vérifie aussi ton relevé bancaire.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "À garder ?",
+     "items": [
+      "Musique",
+      "Appli de sport",
+      "Stockage en ligne"
+     ]
+    },
+    "pose": "content"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Vérifie",
+    "MAINTENANT",
+    "et dis-moi combien"
+   ],
+   "voice": "Vérifie maintenant, et dis-moi en commentaire combien tu économises.",
+   "word": "€"
+  },
+  "legende": "Tu paies peut-être 200 € par an sans le savoir 💸 Vérifie maintenant.",
+  "hashtags": [
+   "astuce",
+   "tech",
+   "humour",
+   "argent",
+   "abonnements"
+  ]
+ },
+ {
+  "id": "plugin-sms-rdv-20min",
+  "theme": "plugins",
+  "format": "sms",
+  "genre": "Conversations SMS",
+  "contact": "Le boss",
+  "avatar_color": "#ff7a59",
+  "decor": "nuit",
+  "hook": {
+   "lines": [
+    "Mon boss",
+    "M'ÉCRIT ÇA",
+    "20 min avant le rendez-vous"
+   ],
+   "voice": "Mon boss m'a écrit ça vingt minutes avant le rendez-vous client."
+  },
+  "steps": [
+   {
+    "side": "autre",
+    "text": "T'as préparé le rendez-vous de 14 h ?",
+    "time": "13:40"
+   },
+   {
+    "side": "moi",
+    "text": "Pas encore 😬"
+   },
+   {
+    "side": "autre",
+    "text": "Il est dans 20 minutes…",
+    "shake": true
+   },
+   {
+    "side": "moi",
+    "text": "Deux minutes, j'ai le plugin Sales de Claude"
+   },
+   {
+    "side": "moi",
+    "text": "Recherche sur l'entreprise, ses actus, les questions à poser : c'est prêt",
+    "time": "13:44"
+   },
+   {
+    "side": "autre",
+    "text": "Envoie-moi la fiche"
+   },
+   {
+    "side": "autre",
+    "text": "…C'est mieux que ce que je fais en 30 minutes 😳"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« SALES »",
+    "pour la démo"
+   ],
+   "voice": "Commente SALES et je te montre le plugin en action.",
+   "word": "SALES"
+  },
+  "legende": "20 min avant le rendez-vous… le plugin Sales de Claude m'a sauvé 😮‍💨\n💬 Commente « SALES ».",
+  "hashtags": [
+   "claude",
+   "ia",
+   "plugin",
+   "claudeai",
+   "vente",
+   "commercial"
+  ]
+ },
+ {
+  "id": "plugin-sms-contrat",
+  "theme": "plugins",
+  "format": "sms",
+  "genre": "Conversations SMS",
+  "contact": "Hugo",
+  "avatar_color": "#3ecf8e",
+  "decor": "nuit",
+  "hook": {
+   "lines": [
+    "Mon pote",
+    "ALLAIT SIGNER",
+    "ce contrat…"
+   ],
+   "voice": "Mon pote allait signer ce contrat sans le lire."
+  },
+  "steps": [
+   {
+    "side": "autre",
+    "text": "Le client m'envoie un contrat de 12 pages, je signe ?",
+    "time": "18:02"
+   },
+   {
+    "side": "moi",
+    "text": "Attends ! Passe-le dans Claude avec le plugin Legal"
+   },
+   {
+    "side": "autre",
+    "text": "Il m'a surligné 3 clauses à risque 😳",
+    "shake": true,
+    "time": "18:09"
+   },
+   {
+    "side": "autre",
+    "text": "Dont une où je paie des pénalités au moindre retard"
+   },
+   {
+    "side": "moi",
+    "text": "Voilà. Tu négocies ça avant de signer"
+   },
+   {
+    "side": "moi",
+    "text": "Et pour un gros contrat, fais quand même relire par un pro"
+   },
+   {
+    "side": "autre",
+    "text": "Le client a accepté de l'enlever 🙌",
+    "time": "Le lendemain"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Identifie",
+    "UN FREELANCE",
+    "qui doit voir ça"
+   ],
+   "voice": "Identifie un freelance qui doit voir cette vidéo.",
+   "word": "LEGAL"
+  },
+  "legende": "Mon pote allait signer ce contrat sans le lire 😳 Le plugin Legal de Claude a trouvé 3 clauses à risque.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "plugin",
+   "claudeai",
+   "freelance",
+   "contrat"
+  ]
+ },
+ {
+  "id": "plugin-sketch-journee-sales",
+  "theme": "plugins",
+  "format": "sketch",
+  "genre": "Sketchs",
+  "decor": "bureau",
+  "hook": {
+   "lines": [
+    "Une journée de",
+    "COMMERCIAL",
+    "avec le plugin Sales"
+   ],
+   "voice": "Une journée de commercial avec le plugin Sales de Claude.",
+   "pose": "salue"
+  },
+  "steps": [
+   {
+    "title": "8 h 30",
+    "voice": "Le matin, il me fait mon briefing : rendez-vous, relances, actus de mes clients.",
+    "pose": "montre",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Briefing du matin",
+     "items": [
+      "3 rendez-vous",
+      "2 relances",
+      "Actu d'un client"
+     ]
+    }
+   },
+   {
+    "title": "10 h",
+    "voice": "Tu as préparé l'appel avec le prospect ?",
+    "pose": "reflechit",
+    "speaker": "CHEF"
+   },
+   {
+    "title": "",
+    "voice": "C'est fait : recherche sur l'entreprise, les contacts et les questions à poser.",
+    "pose": "content",
+    "panel": {
+     "type": "fichier",
+     "title": "Préparation",
+     "name": "Prep-appel.pdf",
+     "label": "Prête"
+    }
+   },
+   {
+    "title": "11 h",
+    "voice": "Et après l'appel, il me rédige le mail de suivi.",
+    "pose": "montre",
+    "panel": {
+     "type": "chat",
+     "title": "Plugin Sales",
+     "user": "Fais le mail de suivi",
+     "reply": "Voici le récap et les prochaines étapes, prêts à envoyer."
+    }
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« SALES »",
+    "pour le tuto"
+   ],
+   "voice": "Commente SALES et je te fais le tuto.",
+   "word": "SALES"
+  },
+  "legende": "Une journée de commercial avec le plugin Sales de Claude 💼\n💬 Commente « SALES ».",
+  "hashtags": [
+   "claude",
+   "ia",
+   "plugin",
+   "claudeai",
+   "vente",
+   "commercial"
+  ]
+ },
+ {
+  "id": "plugin-sketch-support",
+  "theme": "plugins",
+  "format": "sketch",
+  "genre": "Sketchs",
+  "decor": "jour",
+  "hook": {
+   "lines": [
+    "Le client",
+    "EST FURIEUX",
+    "et il est 18 h"
+   ],
+   "voice": "Le client est furieux, et il est dix-huit heures.",
+   "pose": "surpris"
+  },
+  "steps": [
+   {
+    "title": "18 h",
+    "voice": "Ma commande n'est jamais arrivée, c'est inadmissible !",
+    "pose": "enerve",
+    "speaker": "CLIENT"
+   },
+   {
+    "title": "",
+    "voice": "Le plugin Customer support trie le ticket et retrouve la commande.",
+    "pose": "montre",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Ticket",
+     "items": [
+      "Priorité : haute",
+      "Commande retrouvée",
+      "Solution proposée"
+     ]
+    }
+   },
+   {
+    "title": "",
+    "voice": "Il me prépare une réponse claire, que je relis avant d'envoyer.",
+    "pose": "tape",
+    "panel": {
+     "type": "chat",
+     "title": "Brouillon",
+     "user": "Réponds au client",
+     "reply": "Désolé pour l'attente : votre colis repart demain, en express."
+    }
+   },
+   {
+    "title": "18 h 10",
+    "voice": "Merci pour la réponse rapide, c'est parfait !",
+    "pose": "content",
+    "speaker": "CLIENT"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« SUPPORT »",
+    "pour la démo"
+   ],
+   "voice": "Commente SUPPORT pour voir la démo.",
+   "word": "SUPPORT"
+  },
+  "legende": "Client furieux à 18 h 😤 Le plugin Customer support de Claude gère.\n💬 Commente « SUPPORT ».",
+  "hashtags": [
+   "claude",
+   "ia",
+   "plugin",
+   "claudeai",
+   "serviceclient"
+  ]
+ },
+ {
+  "id": "plugin-sketch-boulangerie",
+  "theme": "plugins",
+  "format": "sketch",
+  "genre": "Sketchs",
+  "decor": "coucher",
+  "hook": {
+   "lines": [
+    "Ma patronne",
+    "VEUT DES POSTS",
+    "pour tout le mois"
+   ],
+   "voice": "Ma patronne veut des posts Instagram pour tout le mois.",
+   "pose": "surpris"
+  },
+  "steps": [
+   {
+    "title": "Lundi",
+    "voice": "Il nous faut des posts pour tout le mois, avec notre style !",
+    "pose": "reflechit",
+    "speaker": "PATRONNE"
+   },
+   {
+    "title": "",
+    "voice": "Avec le plugin Marketing, Claude planifie la campagne du mois.",
+    "pose": "montre",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Campagne de décembre",
+     "items": [
+      "Bûches de Noël",
+      "Galettes",
+      "Coulisses du fournil",
+      "Jeu concours"
+     ]
+    }
+   },
+   {
+    "title": "",
+    "voice": "Il rédige chaque post dans le ton de la boutique.",
+    "pose": "tape",
+    "panel": {
+     "type": "chat",
+     "title": "Plugin Marketing",
+     "user": "Un post pour les bûches",
+     "reply": "Nos bûches sortent du four 🎄 Réservez la vôtre en boutique !"
+    }
+   },
+   {
+    "title": "Fin du mois",
+    "voice": "On n'a jamais eu autant de commandes !",
+    "pose": "content",
+    "speaker": "PATRONNE"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« MARKETING »",
+    "pour la démo"
+   ],
+   "voice": "Commente MARKETING et je te montre comment faire.",
+   "word": "MARKETING"
+  },
+  "legende": "Un mois de posts pour la boulangerie avec le plugin Marketing de Claude 🥐\n💬 Commente « MARKETING ».",
+  "hashtags": [
+   "claude",
+   "ia",
+   "plugin",
+   "claudeai",
+   "marketing",
+   "commerce"
+  ]
+ },
+ {
+  "id": "plugin-choc-centaines",
+  "theme": "plugins",
+  "genre": "Choc + révélation",
+  "decor": "gaming",
+  "hook": {
+   "lines": [
+    "Il existe",
+    "DES CENTAINES",
+    "de plugins Claude"
+   ],
+   "voice": "Il existe des centaines de plugins pour Claude. Voilà les plus utiles.",
+   "pose": "surpris"
+  },
+  "steps": [
+   {
+    "title": "Un métier, un plugin",
+    "voice": "Vente, juridique, finance, marketing, RH : chaque plugin transforme Claude en spécialiste.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "Plugins",
+     "items": [
+      "Sales",
+      "Legal",
+      "Finance",
+      "Marketing",
+      "Data"
+     ]
+    },
+    "sub": ""
+   },
+   {
+    "title": "Pour les développeurs",
+    "voice": "Pour coder, il y en a qui vérifient la sécurité du code ou relisent tes changements.",
+    "panel": {
+     "type": "liste",
+     "style": "interrupteurs",
+     "title": "Claude Code",
+     "items": [
+      "Semgrep (sécurité)",
+      "Revue de code",
+      "Frontend Design"
+     ]
+    },
+    "sub": ""
+   },
+   {
+    "title": "Crée le tien",
+    "voice": "Et avec Plugin Create, tu fabriques ton propre plugin en lui expliquant ton métier.",
+    "panel": {
+     "type": "fichier",
+     "title": "Plugin Create",
+     "name": "mon-plugin",
+     "label": "Plugin prêt"
+    },
+    "sub": "",
+    "pose": "content"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "TON MÉTIER",
+    "je te dis lequel prendre"
+   ],
+   "voice": "Commente ton métier, et je te dis quel plugin prendre.",
+   "word": "MÉTIER"
+  },
+  "legende": "Il existe des centaines de plugins Claude 🔌 Commente ton métier, je te dis lequel prendre.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "plugin",
+   "claudeai",
+   "productivite"
+  ]
+ },
+ {
+  "id": "plugin-choc-legal-anthropic",
+  "theme": "plugins",
+  "genre": "Choc + révélation",
+  "decor": "menthe",
+  "hook": {
+   "lines": [
+    "Ils ont créé",
+    "LEUR PLUGIN",
+    "sans écrire de code"
+   ],
+   "voice": "L'équipe juridique d'Anthropic a créé son plugin en un après-midi, sans coder.",
+   "pose": "surpris"
+  },
+  "steps": [
+   {
+    "title": "Leur méthode",
+    "voice": "Ils ont donné à Claude leurs notes, leurs règles et leurs grilles de risques.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Ce qu'ils ont donné",
+     "items": [
+      "Notes internes",
+      "Grilles de risques",
+      "Règles de l'entreprise"
+     ]
+    },
+    "sub": "chez Anthropic"
+   },
+   {
+    "title": "Le résultat",
+    "voice": "Le plugin surveille les nouvelles lois dans des dizaines de pays et ne leur montre que ce qui compte.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Veille",
+     "items": [
+      "Des dizaines de pays",
+      "Tri automatique",
+      "Seulement l'important"
+     ]
+    },
+    "sub": "chez Anthropic"
+   },
+   {
+    "title": "Toi aussi",
+    "voice": "Avec Plugin Create, tu peux faire pareil pour ton métier.",
+    "panel": {
+     "type": "chat",
+     "title": "Plugin Create",
+     "user": "Fais un plugin avec mes méthodes",
+     "reply": "Montre-moi tes documents, je m'occupe du reste."
+    },
+    "sub": "",
+    "pose": "content"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« PLUGIN »",
+    "pour la méthode"
+   ],
+   "voice": "Commente PLUGIN et je t'explique la méthode.",
+   "word": "PLUGIN"
+  },
+  "legende": "L'équipe juridique d'Anthropic a créé son plugin en un après-midi, sans coder 🤯\n💬 Commente « PLUGIN ».",
+  "hashtags": [
+   "claude",
+   "ia",
+   "plugin",
+   "claudeai",
+   "juridique"
+  ]
+ },
+ {
+  "id": "plugin-choc-30-minutes",
+  "theme": "plugins",
+  "genre": "Choc + révélation",
+  "decor": "bureau",
+  "hook": {
+   "lines": [
+    "Chez Anthropic,",
+    "30 MINUTES",
+    "de boulot ont disparu"
+   ],
+   "voice": "Chez Anthropic, trente minutes de boulot ont tout simplement disparu.",
+   "pose": "surpris"
+  },
+  "steps": [
+   {
+    "title": "La préparation d'appel",
+    "voice": "La préparation d'un appel prenait une demi-heure de recherches : maintenant elle se fait toute seule.",
+    "panel": {
+     "type": "horloge",
+     "title": "Préparation d'appel",
+     "from": "10:00",
+     "to": "10:30",
+     "done": "Faite en arrière-plan"
+    },
+    "sub": "plugin Sales"
+   },
+   {
+    "title": "Le briefing du matin",
+    "voice": "Leur briefing du matin prend environ deux minutes.",
+    "panel": {
+     "type": "liste",
+     "style": "coches",
+     "title": "Briefing",
+     "items": [
+      "Rendez-vous",
+      "Relances",
+      "Actus clients"
+     ]
+    },
+    "sub": "plugin Sales"
+   },
+   {
+    "title": "Les tickets",
+    "voice": "Créer un ticket depuis une discussion : trente secondes au lieu de trois à cinq minutes.",
+    "panel": {
+     "type": "horloge",
+     "title": "Ticket",
+     "from": "09:00",
+     "to": "09:01",
+     "done": "Ticket créé"
+    },
+    "sub": "depuis Slack",
+    "pose": "content"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Tu gagnerais",
+    "COMBIEN",
+    "de temps ? Dis-le en com"
+   ],
+   "voice": "Et toi, tu gagnerais combien de temps ? Dis-le en commentaire.",
+   "word": "TEMPS"
+  },
+  "legende": "Chez Anthropic, les plugins Claude font gagner un temps fou ⏱️ Et toi ?",
+  "hashtags": [
+   "claude",
+   "ia",
+   "plugin",
+   "claudeai",
+   "productivite"
+  ]
+ },
+ {
+  "id": "plugin-data-sql",
+  "theme": "plugins",
+  "genre": "Choc + révélation",
+  "decor": "gaming",
+  "hook": {
+   "lines": [
+    "Tu sais pas",
+    "FAIRE DU SQL ?",
+    "Pas grave"
+   ],
+   "voice": "Tu ne sais pas faire de SQL ? Ce n'est plus un problème.",
+   "pose": "reflechit"
+  },
+  "steps": [
+   {
+    "title": "Tu poses ta question",
+    "voice": "Tu poses ta question en français, comme à un collègue.",
+    "panel": {
+     "type": "chat",
+     "title": "Plugin Data",
+     "user": "Combien de ventes par mois cette année ?",
+     "reply": "J'écris la requête et je lance l'analyse."
+    },
+    "sub": "plugin Data"
+   },
+   {
+    "title": "Il écrit la requête",
+    "voice": "Le plugin Data écrit la requête SQL pour toi.",
+    "panel": {
+     "type": "terminal",
+     "title": "/data:write-query",
+     "lines": [
+      "SELECT mois, COUNT(*)",
+      "FROM ventes",
+      "GROUP BY mois",
+      "12 lignes ✓"
+     ]
+    },
+    "sub": "plugin Data"
+   },
+   {
+    "title": "Il fait le graphique",
+    "voice": "Et il transforme le résultat en graphique clair.",
+    "panel": {
+     "type": "fichier",
+     "title": "Graphique",
+     "name": "Ventes-par-mois.png",
+     "label": "Graphique prêt"
+    },
+    "sub": "plugin Data",
+    "pose": "content"
+   }
+  ],
+  "cta": {
+   "lines": [
+    "Commente",
+    "« DATA »",
+    "pour le tuto"
+   ],
+   "voice": "Commente DATA et je te fais le tuto.",
+   "word": "DATA"
+  },
+  "legende": "Tu ne sais pas faire de SQL ? Le plugin Data de Claude le fait pour toi 📊\n💬 Commente « DATA ».",
+  "hashtags": [
+   "claude",
+   "ia",
+   "plugin",
+   "claudeai",
+   "data",
+   "sql"
+  ]
  }
 ]

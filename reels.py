@@ -75,9 +75,13 @@ def check_script(s):
     if not (isinstance(hook.get("lines"), list) and len(hook["lines"]) == 3 and hook.get("voice")):
         return "accroche : 3 lignes (« lines ») et une phrase (« voice ») obligatoires"
     steps = s.get("steps") or []
-    if not 1 <= len(steps) <= 5:
-        return "de 1 à 5 étapes"
+    if not 1 <= len(steps) <= (10 if s.get("format") == "sms" else 5):
+        return "de 1 à 5 étapes (10 messages pour une conversation)"
     for i, st in enumerate(steps, 1):
+        if s.get("format") == "sms":                   # conversation : chaque étape = un message
+            if not st.get("text") or st.get("side") not in ("moi", "autre"):
+                return f"message {i} : « text » et « side » (moi / autre) obligatoires"
+            continue
         if (not st.get("title") and s.get("format") != "sketch") or not st.get("voice"):
             return f"étape {i} : « title » et « voice » obligatoires"
         if len(st["voice"]) > 220:
@@ -190,8 +194,8 @@ def pick_script(cfg, st, only=None):
     s = llm_script(cfg, st.get("used", []))
     if s:
         return s
-    theme = rcfg(cfg).get("theme", "tech")              # thème des reels automatiques
-    if theme in ("tech", "claude"):
+    theme = rcfg(cfg).get("theme", "plugins")           # thème des reels automatiques
+    if theme in ("tech", "claude", "plugins"):
         scripts = [s for s in scripts if s.get("source") == "perso" or s.get("theme", "claude") == theme]
     fresh = [s for s in scripts if s["id"] not in st.get("used", [])]
     if not fresh:
@@ -209,7 +213,8 @@ def pick_script(cfg, st, only=None):
 # Voix off (edge-tts) + minutage des mots
 # --------------------------------------------------------------------------
 def _clean_voice(text):
-    return re.sub(r"\s+", " ", str(text)).strip()
+    text = re.sub(r"[\U0001F000-\U0001FFFF\u2600-\u27BF\uFE0F]", "", str(text))      # pas d'émojis lus à voix haute
+    return re.sub(r"\s+", " ", text).strip()
 
 
 # Dynamisme de la voix : vitesse, hauteur, et respiration entre deux scènes
@@ -277,6 +282,13 @@ def build_scenes(cfg, script, work):
     parts = [{"kind": "hook", "lines": script["hook"]["lines"], "voice": script["hook"]["voice"],
               "pose": script["hook"].get("pose", "surpris")}]
     sketch = script.get("format") == "sketch"
+    if script.get("format") == "sms":
+        parts = [{"kind": "hook", "lines": script["hook"]["lines"], "voice": script["hook"]["voice"]}]
+        for st in script["steps"]:
+            parts.append({"kind": "msg", "side": st["side"], "text": st["text"], "time": st.get("time"),
+                          "shake": st.get("shake", False), "voice": st.get("voice") or st["text"],
+                          "voix": "autre" if st["side"] == "autre" else "moi"})
+        script = dict(script, steps=[])
     for i, st in enumerate(script["steps"], 1):
         panel = st.get("panel") or None
         if sketch:      # mini-histoire : titre de scène, personne qui parle, émotions
@@ -310,7 +322,7 @@ def build_scenes(cfg, script, work):
                 audio = []
         if not dur:
             dur = max(2.5, len(text) / 15.0)        # ≈ vitesse de lecture des sous-titres
-        length = round(min(9.0, max(2.6, dur + gap)), 3)
+        length = round(min(9.0, max(1.5 if p["kind"] == "msg" else 2.6, dur + gap)), 3)
         p.update(t0=round(t, 3), t1=round(t + length, 3), words=caption_words(text, words, dur), audio_dur=dur)
         scenes.append(p)
         t += length
@@ -327,7 +339,8 @@ def film(scenes, script, work, cfg, theme="nuit"):
     if not (BASE / "reels" / "template.html").exists():
         raise RuntimeError("dossier reels/ absent dans /opt/clipbot : relance « bash /opt/clipbot-src/update.sh »")
     shutil.copytree(BASE / "reels", page_dir)
-    data = {"scenes": scenes, "brand": rcfg(cfg).get("brand", ""), "theme": theme}
+    data = {"scenes": scenes, "brand": rcfg(cfg).get("brand", ""), "theme": theme,
+            "format": script.get("format"), "contact": script.get("contact"), "avatarColor": script.get("avatar_color")}
     html = (page_dir / "template.html").read_text(encoding="utf-8").replace(
         "<script>", "<script>window.SCRIPT=" + json.dumps(data, ensure_ascii=False) + ";</script><script>", 1)
     (page_dir / "reel.html").write_text(html, encoding="utf-8")
