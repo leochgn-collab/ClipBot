@@ -395,13 +395,13 @@ pre{background:#0a0c10;border:1px solid var(--line);border-radius:8px;padding:12
 }
 </style></head><body>
 {% if session.ok %}<nav><b>🎬 ClipBot</b>
-{% for p,l in [('home','Tableau de bord'),('ready','📲 À publier'),('reels_page','🎞️ Reels'),('available',"File d'attente"),('history','Historique'),('stats','Statistiques'),('channels','Chaînes'),('settings','Réglages'),('cookies','Cookies'),('media','Captures'),('logs','Logs')] %}
+{% for p,l in [('home','Tableau de bord'),('ready','📲 À publier'),('reels_page','🎞️ Reels'),('atelier_page','🎬 Atelier IA'),('available',"File d'attente"),('history','Historique'),('stats','Statistiques'),('channels','Chaînes'),('settings','Réglages'),('cookies','Cookies'),('media','Captures'),('logs','Logs')] %}
 <a href="{{url_for(p)}}" class="{{'on' if request.endpoint==p}}">{{l}}</a>{% endfor %}
 <form class="r" method="post" action="{{url_for('logout')}}" style="margin-left:auto"><input type="hidden" name="csrf" value="{{csrf_token()}}"><button class="sec sm">Déconnexion</button></form></nav>{% endif %}
 <main>{% for m in get_flashed_messages() %}<div class="flash">{{m}}</div>{% endfor %}
 {{ body|safe }}</main>
 {% if session.ok %}<nav class="tabbar" aria-label="Menu">
-{% set more = request.endpoint in ('menu','reels_page','security','stats','trends','channels','cookies','media','logs') %}
+{% set more = request.endpoint in ('menu','reels_page','atelier_page','security','stats','trends','channels','cookies','media','logs') %}
 <a href="{{url_for('home')}}" class="{{'on' if request.endpoint in ('home','ready')}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>
 <a href="{{url_for('available')}}" class="{{'on' if request.endpoint=='available'}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Clips</a>
 <a href="{{url_for('history')}}" class="{{'on' if request.endpoint=='history'}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historique</a>
@@ -490,6 +490,7 @@ def menu():
 <div class="card" style="display:flex;flex-direction:column;gap:10px">
 <a class="btn" href="{{url_for('ready')}}">📲 Clips à publier</a>
 <a class="btn sec" href="{{url_for('reels_page')}}">🎞️ Reels animés (Claude &amp; plugins)</a>
+<a class="btn sec" href="{{url_for('atelier_page')}}">🎬 Atelier IA (vidéos avec tes crédits d'IA)</a>
 <a class="btn sec" href="{{url_for('stats')}}">📈 Statistiques (ce qui marche)</a>
 <a class="btn sec" href="{{url_for('trends')}}">🔥 Tendances (ce qui marche chez les clippers)</a>
 <a class="btn sec" href="{{url_for('channels')}}">Chaînes autorisées</a>
@@ -1689,6 +1690,125 @@ Poses : montre, surpris, dort, salue, reflechit.</p>
                 example=example, left=left, groups=groups)
 
 
+@app.before_request
+def _limit_uploads():
+    # 300 Mo seulement pour les clips de l'Atelier IA, 2 Mo partout ailleurs (comme avant)
+    if request.content_length and request.content_length > 2 * 1024 * 1024 \
+            and not request.path.startswith("/atelier/clip"):
+        abort(413)
+
+
+@app.route("/atelier", methods=["GET", "POST"])
+@login_required
+def atelier_page():
+    import atelier
+    cfg = load_cfg()
+    rc = cfg.setdefault("reels", {})
+    fl = atelier.films()
+    if request.method == "POST":
+        f = request.form
+        if f.get("a") == "rappel":
+            v = (f.get("rappel") or "").strip()
+            rc["atelier_rappel"] = v if re.fullmatch(r"\d{1,2}:\d{2}", v) else ""
+            rc["atelier_voix_ia"] = "voix_ia" in f
+            save_cfg(cfg)
+            flash("Réglages de l'Atelier enregistrés.")
+            return redirect(url_for("atelier_page", film=f.get("film", "")))
+        fid = f.get("film", "")
+        if not atelier.get_film(fid):
+            abort(400)
+        if f.get("a") == "monter":
+            if job_running() or (BASE / "trigger" / "request").exists():
+                flash("Un passage est déjà en cours, réessaie dans quelques minutes.")
+                return redirect(url_for("logs"))
+            start_job("atelier:" + fid)
+            flash("🎬 Montage lancé (5 à 10 min) : la vidéo arrivera dans « À publier ».")
+            return redirect(url_for("logs"))
+        if f.get("a") == "vider":
+            shutil.rmtree(atelier.clips_dir(cfg, fid), ignore_errors=True)
+            flash("Clips effacés.")
+        return redirect(url_for("atelier_page", film=fid))
+    fid = request.args.get("film") or (fl[0]["id"] if fl else "")
+    film = atelier.get_film(fid)
+    items, fiche, recu = [], [], 0
+    if film:
+        fiche = atelier.fiche(film)
+        for pr in atelier.prompts(film):
+            pr["recu"] = atelier.clip_path(cfg, fid, pr["i"]).exists()
+            recu += pr["recu"] and pr["ia"]
+            items.append(pr)
+    return page("""<h1>🎬 Atelier IA</h1>
+<p class="mut" style="font-size:13px">Quand tu as des crédits d'IA vidéo (Google Flow : 50 crédits gratuits par jour), fais la vidéo du jour ici.
+ClipBot écrit les prompts, tu génères les clips sur le site, tu les envoies, il monte tout.
+<b>Un plan sans clip est fait par le serveur</b> : tu peux envoyer seulement les plans les plus importants.</p>
+<form method="get" class="card"><label style="margin-top:0">Vidéo</label>
+<select name="film" onchange="this.form.submit()">{% for x in films %}<option value="{{x.id}}" {{'selected' if x.id==fid}}>{{x.hook.lines|join(' ')}}</option>{% endfor %}</select></form>
+{% if film %}
+<div class="card"><h2 style="margin-top:0">1. Les personnages (une seule fois)</h2>
+<p class="mut" style="font-size:13px">Dans Google Flow, génère d'abord une image de chaque personnage avec ces prompts, puis ajoute-la comme
+« ingrédient » à chaque clip : le personnage reste identique d'un plan à l'autre.</p>
+{% for c in fiche %}<label>{{c.nom}}</label>
+<div style="display:flex;gap:6px;align-items:flex-start"><textarea readonly rows="3" style="flex:1">{{c.prompt}}</textarea>
+<button type="button" class="sm sec" style="flex:none;width:auto" onclick="copyText(this)">📋 Copier</button></div>{% endfor %}</div>
+<div class="card"><h2 style="margin-top:0">2. Les plans ({{recu}} clip(s) reçu(s))</h2>
+{% for p in items %}<div style="border-top:1px solid var(--line);padding:12px 0">
+<div class="row" style="flex:none;align-items:center"><b>Plan {{p.i+1}}</b>
+{% if not p.ia %}<span class="b done">fait par ClipBot</span>{% elif p.recu %}<span class="b done">✓ clip reçu</span>{% elif p.facultatif %}<span class="b">facultatif</span>{% else %}<span class="b new">à générer</span>{% endif %}</div>
+{% if p.dit %}<div class="mut" style="font-size:13px;margin:4px 0">« {{p.dit}} »</div>{% endif %}
+{% if p.ia %}<div style="display:flex;gap:6px;align-items:flex-start"><textarea readonly rows="4" style="flex:1">{{p.texte}}</textarea>
+<button type="button" class="sm sec" style="flex:none;width:auto" onclick="copyText(this)">📋 Copier</button></div>
+<form method="post" action="{{url_for('atelier_clip')}}" enctype="multipart/form-data" class="row" style="flex:none;margin-top:6px">
+<input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="film" value="{{fid}}"><input type="hidden" name="i" value="{{p.i}}">
+<input type="file" name="clip" accept="video/*" style="flex:1"><button class="sm">{{ 'Remplacer' if p.recu else 'Envoyer le clip' }}</button></form>{% endif %}
+</div>{% endfor %}</div>
+<form method="post" class="card"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="film" value="{{fid}}">
+<h2 style="margin-top:0">3. Monter la vidéo</h2>
+<div class="row" style="flex:none"><button name="a" value="monter">🎬 Monter la vidéo</button>
+<button class="sec" name="a" value="vider">Effacer les clips</button></div></form>
+{% endif %}
+<form method="post" class="card"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="a" value="rappel"><input type="hidden" name="film" value="{{fid}}">
+<h2 style="margin-top:0">Réglages</h2>
+<label>Rappel « crédits rechargés » chaque jour à (vide = pas de rappel)</label><input name="rappel" value="{{rc.atelier_rappel or ''}}" placeholder="18:00">
+<label style="color:var(--txt)"><input type="checkbox" name="voix_ia" style="width:auto" {{'checked' if rc.atelier_voix_ia is not defined or rc.atelier_voix_ia}}> Garder la voix générée par l'IA vidéo (décoche : voix off de ClipBot)</label>
+<br><button>Enregistrer</button></form>
+<script>
+function copyText(b){const t=b.parentNode.querySelector("textarea");const ok=()=>{const o=b.textContent;b.textContent="✅ Copié";setTimeout(()=>b.textContent=o,1500)};
+ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.value).then(ok,()=>{t.select();document.execCommand("copy");ok()})}
+ else{t.removeAttribute("readonly");t.select();document.execCommand("copy");t.setAttribute("readonly","");ok()}}
+</script>""", films=fl, fid=fid, film=film, fiche=fiche, items=items, recu=recu, rc=rc)
+
+
+@app.route("/atelier/clip", methods=["POST"])
+@login_required
+def atelier_clip():
+    import atelier
+    cfg = load_cfg()
+    fid = request.form.get("film", "")
+    film = atelier.get_film(fid)
+    try:
+        i = int(request.form.get("i", "-1"))
+    except ValueError:
+        i = -1
+    up = request.files.get("clip")
+    if not film or not 0 <= i < len(film["plans"]) or not up or not up.filename:
+        flash("Choisis un fichier vidéo.")
+        return redirect(url_for("atelier_page", film=fid))
+    dest = atelier.clip_path(cfg, fid, i)
+    tmp = dest.with_suffix(".part")
+    up.save(tmp)
+    # on vérifie que c'est bien une vidéo lisible avant de la garder
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height",
+                        "-of", "csv=p=0", str(tmp)], capture_output=True, text=True, timeout=60)
+    if r.returncode != 0 or not r.stdout.strip():
+        tmp.unlink(missing_ok=True)
+        flash("❌ Ce fichier n'est pas une vidéo lisible.")
+    else:
+        tmp.replace(dest)
+        w, h = (int(x) for x in r.stdout.strip().split(",")[:2])
+        flash(f"✅ Clip du plan {i + 1} reçu ({w}×{h})." + ("" if h > w else " Attention : il est horizontal, il sera recadré en vertical."))
+    return redirect(url_for("atelier_page", film=fid))
+
+
 @app.route("/a-publier/video/<name>")
 @login_required
 def ready_file(name):
@@ -1828,7 +1948,7 @@ def main():
         print("⚠️ Double authentification non activée : python web.py --setup-2fa")
     app.secret_key = secret_key()
     app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
-                      PERMANENT_SESSION_LIFETIME=7 * 86400, MAX_CONTENT_LENGTH=2 * 1024 * 1024)
+                      PERMANENT_SESSION_LIFETIME=7 * 86400, MAX_CONTENT_LENGTH=300 * 1024 * 1024)
     from waitress import serve
     print(f"ClipBot web sur http://{args.host}:{args.port}")
     serve(app, host=args.host, port=args.port, threads=8, channel_timeout=30)

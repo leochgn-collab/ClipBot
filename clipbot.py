@@ -2989,6 +2989,7 @@ def main():
                     help="lancement manuel : ignore la pause, les heures d'activité et l'intervalle")
     ap.add_argument("--only", metavar="ID", help="publie tout de suite ce clip-là (id de l'historique)")
     ap.add_argument("--reel", action="store_true", help="fabrique un reel animé maintenant (Réglages → Reels animés)")
+    ap.add_argument("--atelier", help="monte le film de l'Atelier IA (id du film) avec les clips reçus")
     ap.add_argument("--script", help="avec --reel : id du script à utiliser (ou « sujet » : sujet libre écrit dans l'interface)")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
@@ -3044,6 +3045,11 @@ def main():
 def _main_body(args):
     cfg = load_config(args.config)
     import reels
+    if args.atelier:
+        import atelier
+        progress("Atelier IA")
+        atelier.make(cfg, args.atelier, dry_run=args.dry_run)
+        return
     if args.reel:
         progress("Reel animé")
         reels.make_reel(cfg, only=args.script, dry_run=args.dry_run)
@@ -3051,6 +3057,8 @@ def _main_body(args):
     if not args.dry_run and not args.only and not args.force:
         try:
             reels.maybe_make(cfg)          # reel animé si c'est l'heure d'un de ses créneaux
+            import atelier
+            atelier.maybe_remind(cfg)      # rappel : crédits d'IA vidéo rechargés
         except Exception as e:             # un reel raté ne bloque jamais les clips
             log.warning("Reel animé : %s", e)
     run(cfg, dry_run=args.dry_run, only=args.only, force=args.force)

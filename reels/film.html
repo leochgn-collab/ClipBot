@@ -5,6 +5,7 @@
 @font-face{font-family:"ReelFont";src:url("fonts/Inter-ExtraBold.otf");font-weight:800}
 @font-face{font-family:"ReelFont";src:url("fonts/Inter-Black.otf");font-weight:900}
 html,body{margin:0;background:#000;overflow:hidden}
+html.overlay,html.overlay body{background:transparent}
 svg{display:block}
 text{font-family:"ReelFont",Inter,"DejaVu Sans",sans-serif}
 </style></head><body>
@@ -20,7 +21,7 @@ text{font-family:"ReelFont",Inter,"DejaVu Sans",sans-serif}
 </defs>
 <g id="world"></g>
 <g id="screen"></g>
-<rect width="1080" height="1920" fill="url(#vign)" pointer-events="none"/>
+<rect id="vignette" width="1080" height="1920" fill="url(#vign)" pointer-events="none"/>
 <g id="title"></g><g id="caps"></g>
 <rect id="flash" width="1080" height="1920" fill="#fff" opacity="0"/>
 <rect id="fade" width="1080" height="1920" fill="#000" opacity="0"/>
@@ -400,6 +401,10 @@ function draw(t){
   const sh=SHOTS.find(s=>t>=s.t0&&t<s.t1)||SHOTS[SHOTS.length-1]; if(!sh) return;
   const idx=SHOTS.indexOf(sh), lt=t-sh.t0, len=sh.t1-sh.t0;
   const W=$("world"), SC=$("screen"); W.innerHTML=""; SC.innerHTML="";
+  // calque transparent (titres + sous-titres) posé sur un clip d'IA vidéo
+  if(S.overlay){ document.body.style.background="transparent"; $("vignette").setAttribute("opacity",0);
+    drawTitle(sh.titre,lt,idx===0); drawCaps(sh,lt); $("flash").setAttribute("opacity",0);
+    $("fade").setAttribute("opacity",0); return; }
   const fr=Math.floor(lt*30);
   const env=sh.env||[]; const level=env.length? (env[Math.min(env.length-1,fr)]||0) : 0;
   // qui parle : bouche synchronisée sur la voix (enveloppe), sinon sur le minutage des mots
