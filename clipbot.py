@@ -2989,6 +2989,7 @@ def main():
                     help="lancement manuel : ignore la pause, les heures d'activité et l'intervalle")
     ap.add_argument("--only", metavar="ID", help="publie tout de suite ce clip-là (id de l'historique)")
     ap.add_argument("--reel", action="store_true", help="fabrique un reel animé maintenant (Réglages → Reels animés)")
+    ap.add_argument("--ia-auto", action="store_true", help="film automatique : IA gratuite (Hugging Face) + serveur")
     ap.add_argument("--atelier", help="monte le film de l'Atelier IA (id du film) avec les clips reçus")
     ap.add_argument("--script", help="avec --reel : id du script à utiliser (ou « sujet » : sujet libre écrit dans l'interface)")
     ap.add_argument("-v", "--verbose", action="store_true")
@@ -3045,6 +3046,11 @@ def main():
 def _main_body(args):
     cfg = load_config(args.config)
     import reels
+    if args.ia_auto:
+        import atelier
+        progress("Film IA automatique")
+        atelier.auto(cfg, dry_run=args.dry_run)
+        return
     if args.atelier:
         import atelier
         progress("Atelier IA")

@@ -647,7 +647,7 @@ def run():
         start_job("one:" + sid)
         flash("Publication de ce clip lancée ! Suis l'avancement ici.")
     else:
-        start_job(mode if mode in ("dry", "reel", "reeldry") else "normal")
+        start_job(mode if mode in ("dry", "reel", "reeldry", "iaauto", "iaessai") else "normal")
         flash("Lancé ! Suis l'avancement dans « Logs ».")
     return redirect(url_for("logs"))
 
@@ -1595,6 +1595,28 @@ def reels_page():
             mine = [x for x in reels._load(reels.PERSO) if x.get("id") != sid]
             reels.PERSO.write_text(json.dumps(mine, ensure_ascii=False, indent=1), encoding="utf-8")
             flash("Script supprimé.")
+        elif a == "ia":
+            import hfvideo
+            tok = (f.get("hf_token") or "").strip()
+            if tok:
+                if not re.fullmatch(r"hf_[A-Za-z0-9]{20,}", tok):
+                    flash("❌ Jeton Hugging Face invalide (il commence par hf_).")
+                    return redirect(url_for("reels_page"))
+                hfvideo.TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
+                hfvideo.TOKEN_FILE.write_text(tok)
+                _os.chmod(hfvideo.TOKEN_FILE, 0o600)
+            if "hf_oublier" in f:
+                hfvideo.TOKEN_FILE.unlink(missing_ok=True)
+            rc["moteur"] = "ia" if f.get("moteur") == "ia" else "serveur"
+            sp = [x.strip() for x in (f.get("spaces") or "").splitlines() if re.fullmatch(r"[\w.-]+/[\w.-]+", x.strip())]
+            hf = rc.setdefault("hf", {})
+            hf["spaces"] = sp or hfvideo.DEFAULT_SPACES
+            try:
+                hf["max_clips"] = max(1, min(6, int(f.get("max_clips", 3))))
+            except ValueError:
+                hf["max_clips"] = 3
+            save_cfg(cfg)
+            flash("Réglages du moteur IA enregistrés.")
         elif a == "make":
             if job_running() or (BASE / "trigger" / "request").exists():
                 flash("Un passage est déjà en cours, réessaie dans quelques minutes.")
@@ -1624,6 +1646,7 @@ def reels_page():
             reels.save_state(cfg, st)
             flash("Ce script pourra resservir.")
         return redirect(url_for("reels_page"))
+    import hfvideo
     st = reels.load_state(cfg)
     scripts = reels.all_scripts()
     example = json.dumps((reels._load(reels.LIBRARY) or [{}])[0], ensure_ascii=False, indent=1)
@@ -1651,6 +1674,23 @@ sont faits ici, puis la vidéo arrive dans <a href="{{url_for('ready')}}">📲 �
 <div class="row" style="flex:none;margin-top:12px"><button>🎞️ Créer ce reel</button></div>
 <p class="mut" style="font-size:13px;margin:8px 0 0">2 à 5 minutes de fabrication, puis la vidéo arrive dans « À publier ». {{left}} sujet(s) pas encore fait(s).</p></form>
 <div class="card"><form method="post" action="{{url_for('run')}}"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="mode" value="reeldry"><button class="sec">🧪 Essai au hasard (dans Captures, rien dans « À publier »)</button></form></div>
+
+<form method="post" class="card"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="a" value="ia">
+<h2 style="margin-top:0">🤖 Moteur IA automatique (gratuit)</h2>
+<p class="mut" style="font-size:13px">ClipBot fait générer les plans les plus importants par des modèles d'IA vidéo gratuits sur Hugging Face,
+puis fabrique le reste lui-même. Quand le quota gratuit du jour est épuisé, il passe au moteur suivant, puis au serveur.</p>
+<label>Moteur des reels automatiques</label>
+<select name="moteur"><option value="serveur" {{'selected' if rc.moteur!='ia'}}>Serveur seulement (dessin animé)</option>
+<option value="ia" {{'selected' if rc.moteur=='ia'}}>IA gratuite (Hugging Face) + serveur</option></select>
+<label>Jeton Hugging Face {% if hf_ok %}<span class="b done">enregistré</span>{% endif %}</label>
+<input name="hf_token" type="password" autocomplete="off" placeholder="{{ 'Laisse vide pour garder le jeton actuel' if hf_ok else 'hf_…' }}">
+{% if hf_ok %}<label style="color:var(--txt)"><input type="checkbox" name="hf_oublier" style="width:auto"> Supprimer le jeton</label>{% endif %}
+<label>Clips IA maximum par vidéo</label><input type="number" name="max_clips" min="1" max="6" value="{{(rc.hf or {}).max_clips or 3}}">
+<label>Moteurs, dans l'ordre (un espace Hugging Face par ligne)</label>
+<textarea name="spaces" rows="3">{{ ((rc.hf or {}).spaces or default_spaces)|join('\n') }}</textarea>
+<div style="margin:8px 0">{% for m in hf_status %}<div style="font-size:13px">{{ '🟢' if m.ok else '⏸️' }} {{m.space}}{% if not m.ok %} : {{m.raison}} (reprise {{m.reprise}}){% endif %}</div>{% endfor %}</div>
+<button>Enregistrer</button></form>
+<div class="card"><form method="post" action="{{url_for('run')}}"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="mode" value="iaessai"><button class="sec">🧪 Essai du moteur IA (dans Captures)</button></form></div>
 
 <form method="post" class="card"><input type="hidden" name="csrf" value="{{csrf_token()}}"><input type="hidden" name="a" value="save">
 <h2 style="margin-top:0">Réglages</h2>
@@ -1687,7 +1727,8 @@ Poses : montre, surpris, dort, salue, reflechit.</p>
 <textarea name="script" rows="10" placeholder='{"id": "mon-sujet", ...}'></textarea>
 <details style="margin-top:8px"><summary class="mut">Voir l'exemple</summary><pre>{{example}}</pre></details>
 <br><button>Ajouter</button></form>""", rc=rc, scripts=scripts, used=set(st.get("used", [])), voices=VOICES,
-                example=example, left=left, groups=groups)
+                example=example, left=left, groups=groups, hf_ok=bool(hfvideo.token()),
+                hf_status=hfvideo.status(cfg), default_spaces=hfvideo.DEFAULT_SPACES)
 
 
 @app.before_request

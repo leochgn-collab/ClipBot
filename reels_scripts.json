@@ -206,6 +206,607 @@
   ]
  },
  {
+  "id": "film-sql-reunion",
+  "theme": "plugins",
+  "format": "film",
+  "genre": "Films (nouveau niveau)",
+  "persos": {
+   "moi": {
+    "style": "moi",
+    "nom": "Moi"
+   },
+   "boss": {
+    "style": "boss",
+    "nom": "Le boss"
+   }
+  },
+  "plans": [
+   {
+    "lieu": "reunion",
+    "plan": "large",
+    "persos": [
+     {
+      "id": "boss",
+      "x": 740,
+      "action": "bras_croises",
+      "emo": "neutre"
+     },
+     {
+      "id": "moi",
+      "x": 320,
+      "action": "idle",
+      "emo": "gene"
+     }
+    ],
+    "titre": [
+     "Tu sais pas",
+     "FAIRE DU SQL ?",
+     "Regarde ça"
+    ],
+    "qui": "boss",
+    "dit": "Il me faut les ventes par mois, pour la réunion de dix heures."
+   },
+   {
+    "lieu": "reunion",
+    "plan": "gros",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "idle",
+      "emo": "gene"
+     }
+    ],
+    "qui": "moi",
+    "dit": "Mais je sais pas faire de SQL, moi…"
+   },
+   {
+    "lieu": "reunion",
+    "plan": "moyen",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "telephone_main",
+      "emo": "content"
+     }
+    ],
+    "qui": "moi",
+    "dit": "Je demande au plugin Data de Claude, en français."
+   },
+   {
+    "plan": "ecran",
+    "ecran": {
+     "type": "chat",
+     "badge": "Plugin Data",
+     "user": "Combien de ventes par mois cette année ?",
+     "reply": "J'ai écrit la requête et fait le graphique :",
+     "items": [
+      "Requête SQL écrite",
+      "12 mois analysés",
+      "Graphique prêt"
+     ]
+    },
+    "qui": "moi",
+    "dit": "Il écrit la requête SQL et me fait le graphique."
+   },
+   {
+    "lieu": "reunion",
+    "plan": "large",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 320,
+      "action": "pointe",
+      "emo": "content"
+     },
+     {
+      "id": "boss",
+      "x": 740,
+      "action": "idle",
+      "emo": "choque"
+     }
+    ],
+    "qui": "boss",
+    "dit": "Mais… depuis quand tu sais faire ça ?"
+   },
+   {
+    "lieu": "reunion",
+    "plan": "moyen",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "salue",
+      "emo": "content"
+     }
+    ],
+    "titre": [
+     "Commente",
+     "« DATA »",
+     "pour le tuto"
+    ],
+    "qui": "moi",
+    "dit": "Commente DATA et je te fais le tuto."
+   }
+  ],
+  "legende": "Tu ne sais pas faire de SQL ? Le plugin Data de Claude le fait pour toi 📊\n💬 Commente « DATA ».",
+  "hashtags": [
+   "claude",
+   "ia",
+   "plugin",
+   "data",
+   "sql"
+  ]
+ },
+ {
+  "id": "film-boulangerie-posts",
+  "theme": "plugins",
+  "format": "film",
+  "genre": "Films (nouveau niveau)",
+  "persos": {
+   "moi": {
+    "style": "moi",
+    "nom": "Moi"
+   },
+   "patronne": {
+    "style": "prof",
+    "nom": "La patronne"
+   }
+  },
+  "plans": [
+   {
+    "lieu": "bureau",
+    "plan": "large",
+    "persos": [
+     {
+      "id": "patronne",
+      "x": 740,
+      "action": "hanches",
+      "emo": "neutre"
+     },
+     {
+      "id": "moi",
+      "x": 320,
+      "action": "idle",
+      "emo": "neutre"
+     }
+    ],
+    "titre": [
+     "Ma patronne",
+     "VEUT DES POSTS",
+     "pour tout le mois"
+    ],
+    "qui": "patronne",
+    "dit": "Il nous faut des posts Instagram pour tout le mois. Pour demain."
+   },
+   {
+    "lieu": "bureau",
+    "plan": "gros",
+    "secousse": true,
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "choque",
+      "emo": "choque"
+     }
+    ],
+    "qui": "moi",
+    "dit": "Pour tout le mois ?!"
+   },
+   {
+    "lieu": "bureau",
+    "plan": "moyen",
+    "bureau": true,
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "tape",
+      "emo": "content"
+     }
+    ],
+    "qui": "moi",
+    "dit": "Pas de souci : le plugin Marketing de Claude planifie la campagne."
+   },
+   {
+    "plan": "ecran",
+    "ecran": {
+     "type": "chat",
+     "badge": "Plugin Marketing",
+     "user": "Campagne Instagram de décembre pour notre boulangerie",
+     "reply": "Voici le planning du mois :",
+     "items": [
+      "Bûches de Noël",
+      "Galettes des rois",
+      "Coulisses du fournil",
+      "Jeu concours"
+     ]
+    },
+    "qui": "moi",
+    "dit": "Il écrit chaque post dans le ton de la boutique."
+   },
+   {
+    "lieu": "bureau",
+    "plan": "large",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 320,
+      "action": "hanches",
+      "emo": "content"
+     },
+     {
+      "id": "patronne",
+      "x": 740,
+      "action": "tient_feuille",
+      "emo": "choque"
+     }
+    ],
+    "qui": "patronne",
+    "dit": "Tout le mois est prêt ? Déjà ?"
+   },
+   {
+    "lieu": "bureau",
+    "plan": "gros",
+    "persos": [
+     {
+      "id": "patronne",
+      "x": 540,
+      "action": "idle",
+      "emo": "content"
+     }
+    ],
+    "qui": "patronne",
+    "dit": "On n'a jamais eu autant de commandes !"
+   },
+   {
+    "lieu": "bureau",
+    "plan": "moyen",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "salue",
+      "emo": "content"
+     }
+    ],
+    "titre": [
+     "Commente",
+     "« MARKETING »",
+     "pour la méthode"
+    ],
+    "qui": "moi",
+    "dit": "Commente MARKETING et je te montre comment faire."
+   }
+  ],
+  "legende": "Un mois de posts pour la boulangerie avec le plugin Marketing de Claude 🥐\n💬 Commente « MARKETING ».",
+  "hashtags": [
+   "claude",
+   "ia",
+   "plugin",
+   "marketing"
+  ]
+ },
+ {
+  "id": "film-client-furieux",
+  "theme": "plugins",
+  "format": "film",
+  "genre": "Films (nouveau niveau)",
+  "persos": {
+   "moi": {
+    "style": "moi",
+    "nom": "Moi"
+   },
+   "cliente": {
+    "style": "cliente",
+    "nom": "La cliente"
+   }
+  },
+  "plans": [
+   {
+    "lieu": "bureau",
+    "plan": "moyen",
+    "heure": "18:00",
+    "persos": [
+     {
+      "id": "cliente",
+      "x": 540,
+      "action": "telephone",
+      "emo": "colere"
+     }
+    ],
+    "titre": [
+     "La cliente",
+     "EST FURIEUSE",
+     "et il est 18 h"
+    ],
+    "qui": "cliente",
+    "dit": "Ma commande n'est jamais arrivée, c'est inadmissible !"
+   },
+   {
+    "lieu": "bureau",
+    "plan": "gros",
+    "secousse": true,
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "telephone",
+      "emo": "gene"
+     }
+    ],
+    "qui": "moi",
+    "dit": "Je regarde tout de suite, madame…"
+   },
+   {
+    "lieu": "bureau",
+    "plan": "moyen",
+    "bureau": true,
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "tape",
+      "emo": "neutre"
+     }
+    ],
+    "qui": "moi",
+    "dit": "Le plugin Customer support retrouve la commande et trie le problème."
+   },
+   {
+    "plan": "ecran",
+    "ecran": {
+     "type": "chat",
+     "badge": "Customer support",
+     "user": "Commande 4821 non reçue, cliente mécontente",
+     "reply": "Voici ce que j'ai trouvé :",
+     "items": [
+      "Colis bloqué au dépôt",
+      "Priorité : haute",
+      "Réponse prête à relire"
+     ]
+    },
+    "qui": "moi",
+    "dit": "Il me prépare une réponse claire, que je relis avant d'envoyer."
+   },
+   {
+    "lieu": "bureau",
+    "plan": "moyen",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "telephone",
+      "emo": "content"
+     }
+    ],
+    "qui": "moi",
+    "dit": "Votre colis repart demain en express, et la livraison est offerte."
+   },
+   {
+    "lieu": "bureau",
+    "plan": "gros",
+    "persos": [
+     {
+      "id": "cliente",
+      "x": 540,
+      "action": "telephone",
+      "emo": "content"
+     }
+    ],
+    "qui": "cliente",
+    "dit": "Ah ! Merci pour la réponse rapide, c'est parfait."
+   },
+   {
+    "lieu": "bureau",
+    "plan": "moyen",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "salue",
+      "emo": "content"
+     }
+    ],
+    "titre": [
+     "Commente",
+     "« SUPPORT »",
+     "pour la démo"
+    ],
+    "qui": "moi",
+    "dit": "Commente SUPPORT et je te montre la démo."
+   }
+  ],
+  "legende": "La cliente est furieuse et il est 18 h 😤 Le plugin Customer support de Claude gère.\n💬 Commente « SUPPORT ».",
+  "hashtags": [
+   "claude",
+   "ia",
+   "plugin",
+   "serviceclient"
+  ]
+ },
+ {
+  "id": "film-contrat-pote",
+  "theme": "plugins",
+  "format": "film",
+  "genre": "Films (nouveau niveau)",
+  "persos": {
+   "moi": {
+    "style": "moi",
+    "nom": "Moi"
+   },
+   "pote": {
+    "style": "pote",
+    "nom": "Hugo"
+   }
+  },
+  "plans": [
+   {
+    "lieu": "chambre",
+    "plan": "moyen",
+    "persos": [
+     {
+      "id": "pote",
+      "x": 540,
+      "action": "telephone_main",
+      "emo": "content"
+     }
+    ],
+    "titre": [
+     "Mon pote",
+     "ALLAIT SIGNER",
+     "ce contrat…"
+    ],
+    "qui": "pote",
+    "dit": "Le client m'envoie un contrat de douze pages, je signe direct !"
+   },
+   {
+    "lieu": "chambre",
+    "plan": "large",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 320,
+      "de": -200,
+      "action": "pointe",
+      "emo": "choque"
+     },
+     {
+      "id": "pote",
+      "x": 740,
+      "action": "telephone_main",
+      "emo": "neutre"
+     }
+    ],
+    "qui": "moi",
+    "dit": "Attends ! Tu l'as lu au moins ?"
+   },
+   {
+    "lieu": "chambre",
+    "plan": "gros",
+    "persos": [
+     {
+      "id": "pote",
+      "x": 540,
+      "action": "idle",
+      "emo": "gene"
+     }
+    ],
+    "qui": "pote",
+    "dit": "Euh… les deux premières pages."
+   },
+   {
+    "lieu": "chambre",
+    "plan": "moyen",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "explique",
+      "emo": "content"
+     }
+    ],
+    "qui": "moi",
+    "dit": "Donne-le au plugin Legal de Claude."
+   },
+   {
+    "plan": "ecran",
+    "ecran": {
+     "type": "chat",
+     "badge": "Plugin Legal",
+     "user": "Relis ce contrat et dis-moi les risques",
+     "reply": "3 clauses à surveiller :",
+     "items": [
+      "Pénalités au moindre retard",
+      "Paiement à 90 jours",
+      "Résiliation sans préavis"
+     ]
+    },
+    "qui": "moi",
+    "dit": "Il surligne les clauses à risque en quelques secondes."
+   },
+   {
+    "lieu": "chambre",
+    "plan": "gros",
+    "secousse": true,
+    "persos": [
+     {
+      "id": "pote",
+      "x": 540,
+      "action": "choque",
+      "emo": "choque"
+     }
+    ],
+    "qui": "pote",
+    "dit": "Des pénalités au moindre retard ?!"
+   },
+   {
+    "lieu": "chambre",
+    "plan": "moyen",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "parle",
+      "emo": "neutre"
+     }
+    ],
+    "qui": "moi",
+    "dit": "Tu négocies avant de signer. Et pour un gros contrat, fais relire par un pro."
+   },
+   {
+    "lieu": "chambre",
+    "plan": "large",
+    "heure": "18:00",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 320,
+      "action": "hanches",
+      "emo": "content"
+     },
+     {
+      "id": "pote",
+      "x": 740,
+      "action": "fete",
+      "emo": "content"
+     }
+    ],
+    "qui": "pote",
+    "dit": "Le client a accepté de l'enlever !"
+   },
+   {
+    "lieu": "chambre",
+    "plan": "moyen",
+    "persos": [
+     {
+      "id": "moi",
+      "x": 540,
+      "action": "salue",
+      "emo": "content"
+     }
+    ],
+    "titre": [
+     "Identifie",
+     "UN FREELANCE",
+     "qui doit voir ça"
+    ],
+    "qui": "moi",
+    "dit": "Identifie un freelance qui doit voir cette vidéo."
+   }
+  ],
+  "legende": "Mon pote allait signer ce contrat sans le lire 😳 Le plugin Legal de Claude a trouvé 3 clauses à risque.",
+  "hashtags": [
+   "claude",
+   "ia",
+   "plugin",
+   "freelance",
+   "contrat"
+  ]
+ },
+ {
   "id": "3-fonctions-cachees",
   "hook": {
    "lines": [

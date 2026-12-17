@@ -586,7 +586,11 @@ def maybe_make(cfg):
         return
     log.info("Créneau reel de %s : fabrication d'un reel animé", slot.strftime("%H:%M"))
     try:
-        make_reel(cfg)
+        if rcfg(cfg).get("moteur") == "ia":
+            import atelier
+            atelier.auto(cfg)             # IA gratuite (Hugging Face) tant qu'il y a du quota, sinon le serveur
+        else:
+            make_reel(cfg)
     except Exception as e:
         log.exception("Reel animé raté")
         import clipbot

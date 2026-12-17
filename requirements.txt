@@ -5,6 +5,7 @@ faster-whisper
 av<15
 playwright
 edge-tts>=7
+gradio_client
 flask
 waitress
 qrcode

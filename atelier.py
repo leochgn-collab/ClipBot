@@ -278,3 +278,45 @@ def maybe_remind(cfg):
                    "Fais la vidéo IA du jour : ouvre ClipBot → Atelier IA, copie les prompts dans Google Flow, "
                    "puis envoie les clips. ClipBot monte le reste.", 3, ["clapper"],
                    click=clipbot.web_url(cfg, "/atelier"))
+
+
+# --------------------------------------------------------------------------
+# Mode automatique : clips générés par le moteur IA gratuit (Hugging Face), le reste par le serveur
+# --------------------------------------------------------------------------
+def auto(cfg, dry_run=False):
+    """Choisit un film, fait générer ses plans les plus importants par l'IA (quota gratuit), monte le tout.
+    Sans jeton ou sans quota : le film est fait entièrement par le serveur. Renvoie la vidéo."""
+    import clipbot
+    import hfvideo
+    st = reels.load_state(cfg)
+    fl = [s for s in films() if s["id"] not in st.get("used", [])] or films()
+    if not fl:
+        return reels.make_reel(cfg, dry_run=dry_run)
+    script = fl[0]
+    fid = script["id"]
+    n_max = int(((cfg.get("reels") or {}).get("hf") or {}).get("max_clips", 3))
+    todo = [p for p in prompts(script) if p["ia"] and not p.get("facultatif")]
+    todo = todo[:n_max]
+    got = 0
+    if hfvideo.token():
+        for p in todo:
+            cp = clip_path(cfg, fid, p["i"])
+            if cp.exists():
+                got += 1
+                continue
+            clipbot.progress("IA vidéo automatique", f"plan {p['i'] + 1} ({got}/{len(todo)})")
+            # prompt plus court pour ces modèles : style + plan + personnages + lieu (sans la réplique)
+            short = p["texte"].split(" The ")[0].split(" says in French")[0]
+            if not hfvideo.generate(cfg, short, cp):
+                break                      # plus de quota nulle part : le serveur fait le reste
+            got += 1
+    log.info("Film automatique « %s » : %d plan(s) en IA, le reste par le serveur", fid, got)
+    out = make(cfg, fid, dry_run=dry_run)
+    if not dry_run:
+        st = reels.load_state(cfg)
+        if fid not in st.setdefault("used", []):
+            st["used"].append(fid)
+        from datetime import timezone
+        st.setdefault("made", []).append({"t": datetime.now(timezone.utc).isoformat(), "id": fid, "genre": "film"})
+        reels.save_state(cfg, st)
+    return out
