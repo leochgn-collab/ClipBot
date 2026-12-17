@@ -1,0 +1,14 @@
+{
+  "name": "duel-foot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Duel de foot interactif pour live TikTok : les cadeaux font marquer une équipe.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "^2.0.0",
+    "ws": "^8.18.0"
+  }
+}
