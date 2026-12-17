@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestion — Duel de foot</title>
+<style>
+  :root { --bg:#0d1117; --card:#161b24; --line:#263042; --txt:#e8edf5; --mut:#8a96ab; --acc:#ffd23f; --ok:#3ee07a; --bad:#ff5a6a; --A:#0b2a6b; --B:#2fa8e0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.45 system-ui,"Segoe UI",sans-serif; }
+  header { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:16px; padding:14px 24px; background:#0a0e14ee; border-bottom:1px solid var(--line); backdrop-filter:blur(6px); }
+  header h1 { margin:0; font-size:20px; white-space:nowrap; flex-shrink:0; }
+  #srv { font-size:13px; color:var(--mut); }
+  #srv b { color:var(--txt); }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#777; margin-right:6px; vertical-align:middle; }
+  .dot.ok { background:var(--ok); } .dot.wait { background:var(--acc); } .dot.bad { background:var(--bad); }
+  header .sp { flex:1; }
+  main { max-width:1180px; margin:0 auto; padding:24px; display:grid; gap:20px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; }
+  section h2 { margin:0 0 4px; font-size:18px; }
+  section p.hint { margin:0 0 16px; color:var(--mut); font-size:13px; }
+  .teams { display:grid; grid-template-columns:1fr auto 1fr; gap:16px; align-items:start; }
+  .tc { border:2px solid var(--line); border-radius:14px; padding:16px; cursor:pointer; transition:border-color .15s; }
+  .tc.sel { border-color:var(--acc); box-shadow:0 0 0 3px #ffd23f22; }
+  .tc .lbl { font-size:12px; color:var(--mut); text-transform:uppercase; letter-spacing:1px; }
+  .prev { display:flex; align-items:center; gap:16px; margin:10px 0 14px; }
+  .shirt { width:86px; height:86px; flex:none; }
+  .prev .nm { font:900 26px "Arial Black",Impact,sans-serif; line-height:1.05; }
+  .prev .ct { color:var(--mut); font-weight:700; }
+  .vs { align-self:center; display:flex; flex-direction:column; gap:10px; align-items:center; font:900 28px "Arial Black",Impact,sans-serif; color:var(--acc); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px 12px; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--mut); }
+  input, select { font:inherit; color:var(--txt); background:#0f141c; border:1px solid var(--line); border-radius:9px; padding:8px 10px; min-width:0; }
+  input[type=color] { padding:2px; height:38px; cursor:pointer; }
+  input:focus, select:focus { outline:2px solid var(--acc); outline-offset:-1px; }
+  .colors { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px; }
+  button { font:600 14px system-ui,"Segoe UI",sans-serif; border:1px solid var(--line); background:#1f2735; color:var(--txt); border-radius:10px; padding:9px 14px; cursor:pointer; }
+  button:hover { border-color:#3a4760; }
+  button.pri { background:var(--acc); color:#111; border-color:var(--acc); font-weight:800; }
+  button.dan { color:var(--bad); }
+  .picker-top { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+  .picker-top input { flex:1; min-width:200px; }
+  .tabs button.on { background:var(--acc); color:#111; border-color:var(--acc); }
+  .target { font-size:13px; color:var(--mut); }
+  .target b { color:var(--acc); }
+  .chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px; max-height:340px; overflow:auto; padding-right:4px; }
+  .chip { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; cursor:pointer; background:#121822; text-align:left; }
+  .chip:hover { border-color:var(--acc); }
+  .chip .sw { width:26px; height:26px; border-radius:7px; flex:none; border:1px solid #ffffff33; }
+  .chip .n { font-weight:700; font-size:13px; line-height:1.15; }
+  .chip .c { font-size:11px; color:var(--mut); }
+  .chip.used { outline:2px solid var(--acc); }
+  .row3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .box { border:1px solid var(--line); border-radius:12px; padding:12px; display:grid; gap:10px; }
+  .box h3 { margin:0; font-size:14px; }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:12px; color:var(--mut); font-weight:600; padding:6px; border-bottom:1px solid var(--line); }
+  td { padding:5px 6px; border-bottom:1px solid #1d2532; }
+  td input, td select { width:100%; }
+  td.ic input { width:56px; text-align:center; font-size:18px; }
+  td.del { width:40px; }
+  .gimg { width:30px; height:30px; object-fit:contain; vertical-align:middle; }
+  footer.bar { position:sticky; bottom:0; display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; padding:14px 24px; background:#0a0e14f2; border-top:1px solid var(--line); }
+  #toast { position:fixed; left:50%; bottom:80px; transform:translateX(-50%) translateY(20px); opacity:0; background:#1f2a3a; border:1px solid var(--line); padding:12px 18px; border-radius:12px; font-weight:700; transition:.25s; pointer-events:none; z-index:10; }
+  #toast.on { opacity:1; transform:translateX(-50%); }
+  #toast.ok { border-color:var(--ok); } #toast.bad { border-color:var(--bad); }
+  @media (max-width:860px) { .teams { grid-template-columns:1fr; } .vs { flex-direction:row; } .row3 { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚽ Gestion du duel</h1>
+  <span id="srv"><span class="dot" id="dot"></span><span id="srvTxt">Connexion au serveur…</span></span>
+  <span class="sp"></span>
+  <button onclick="window.open('/?demo','_blank')">⚽ Jeu de base (test)</button>
+  <button onclick="window.open('/penalty.html?demo','_blank')">🎯 Mode penalty (test)</button>
+</header>
+
+<main>
+  <section>
+    <h2>Les deux équipes</h2>
+    <p class="hint">Clique sur une équipe pour la sélectionner, puis choisis-la dans la liste en dessous. Tu peux aussi modifier son nom, ses couleurs et les mots du chat.</p>
+    <div class="teams">
+      <div class="tc sel" id="cardA" onclick="setTarget('A')"></div>
+      <div class="vs">VS<button type="button" onclick="swapTeams(event)" title="Échanger les deux équipes">⇄ Échanger</button></div>
+      <div class="tc" id="cardB" onclick="setTarget('B')"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="picker-top">
+      <input id="search" placeholder="🔎 Rechercher une équipe (ex : Lyon, Real, Maroc…)" oninput="renderChips()">
+      <span class="tabs" id="tabs"></span>
+    </div>
+    <p class="target">Un clic sur une équipe la place en <b id="targetTxt">Équipe A</b>.</p>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section>
+    <h2>Le match</h2>
+    <p class="hint">Combien de pièces pour marquer, combien de buts pour gagner, et ce qui est gratuit pour les spectateurs.</p>
+    <div class="row3">
+      <div class="box"><h3>⚽ Score</h3>
+        <label>Pièces pour 1 but<input type="number" min="1" id="piecesParBut"></label>
+        <label>Buts pour gagner le match<input type="number" min="1" id="butsPourGagner"></label>
+      </div>
+      <div class="box"><h3>💬 Chat et ❤️ likes</h3>
+        <div class="grid2">
+          <label>Points par message<input type="number" min="0" id="chatPoints"></label>
+          <label>Attente (secondes)<input type="number" min="0" id="chatAttente"></label>
+          <label>Likes nécessaires<input type="number" min="1" id="likesTous"></label>
+          <label>Points donnés<input type="number" min="0" id="likesPoints"></label>
+        </div>
+      </div>
+      <div class="box"><h3>➕ Abonnés</h3>
+        <div class="grid2">
+          <label>Points pour son équipe<input type="number" min="0" id="aboPoints"></label>
+          <label>Son<select id="aboSon"><option value="1">Activé</option><option value="0">Coupé</option></select></label>
+          <label>Volume<input type="range" min="0" max="1" step="0.05" id="aboVol"></label>
+          <label>&nbsp;<button type="button" onclick="testChime()">🔔 Tester le son</button></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>🎯 Mode penalty</h2>
+    <p class="hint">Réglages de la page <b>penalty.html</b> (séance de tirs au but). Ils ne changent pas le jeu de base. Dans LIVE Studio, utilise l'adresse <code>http://localhost:8080/penalty.html</code> pour ce mode.</p>
+    <div class="row3">
+      <div class="box"><h3>Tirs</h3>
+        <label>Pièces pour 1 tir au but<input type="number" min="1" id="penPieces"></label>
+        <label>Penaltys réussis pour gagner<input type="number" min="1" id="penWin"></label>
+      </div>
+      <div class="box"><h3>Réussite</h3>
+        <label>Chance de marquer (%)<input type="number" min="5" max="98" id="penChance"></label>
+        <label>Compte à rebours (secondes)<input type="number" min="1" max="15" id="penCd"></label>
+      </div>
+      <div class="box"><h3>🧤 Aide au gardien</h3>
+        <label>% d'aide par pièce de l'équipe adverse<input type="number" min="0" step="0.1" id="penBonus"></label>
+        <label>Aide maximale (%)<input type="number" min="0" max="90" id="penBonusMax"></label>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Les cadeaux</h2>
+    <p class="hint">Chaque cadeau compte pour une équipe. Le nom doit être exactement celui de TikTok. Quand le live est connecté, les noms, les images et les prix des vrais cadeaux sont proposés automatiquement.</p>
+    <table>
+      <thead><tr><th></th><th>Icône</th><th>Nom du cadeau</th><th>Pièces</th><th>Équipe</th><th>Points (vide = pièces)</th><th></th></tr></thead>
+      <tbody id="gifts"></tbody>
+    </table>
+    <datalist id="giftNames"></datalist>
+    <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; align-items:center">
+      <button type="button" onclick="addGift()">＋ Ajouter un cadeau</button>
+      <label style="flex-direction:row; align-items:center; gap:8px; margin-left:auto">Cadeau absent de la liste :
+        <select id="inconnu"><option value="camp">compte pour l'équipe de la personne</option><option value="aucun">ne compte pas</option></select>
+      </label>
+    </div>
+  </section>
+</main>
+
+<footer class="bar">
+  <button class="dan" onclick="resetDefaults()">Revenir aux réglages d'origine</button>
+  <button onclick="resetSeries()">↺ Remettre les matchs gagnés à zéro</button>
+  <button class="pri" onclick="save()">💾 Enregistrer et appliquer au jeu</button>
+</footer>
+<div id="toast"></div>
+
+<script src="config.js"></script>
+<script src="teams.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+let S = clone(window.FOOT_CONFIG), target = 'A', group = 'Tout';
+const TIKTOK = {}; // nom -> { coins, image } (cadeaux réels envoyés par le serveur)
+
+function toast(msg, cls) { const t = $('toast'); t.textContent = msg; t.className = 'on ' + (cls || ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', 2600); }
+
+// ---------------- maillot dessiné
+function shirtSVG(T) {
+  const m = T.maillot, b = T.bande;
+  return `<svg class="shirt" viewBox="0 0 100 100"><path d="M30 10 L42 6 Q50 14 58 6 L70 10 L92 26 L82 42 L74 36 L74 92 L26 92 L26 36 L18 42 L8 26 Z" fill="${m}" stroke="#00000055" stroke-width="2"/>
+  <rect x="42" y="12" width="16" height="80" fill="${b}"/><path d="M42 6 Q50 14 58 6" fill="none" stroke="${b}" stroke-width="4"/>
+  <text x="50" y="62" text-anchor="middle" font-family="Arial Black,Impact" font-size="22" fill="${T.texte}" stroke="#00000033" stroke-width=".5">9</text></svg>`;
+}
+
+// ---------------- cartes des équipes
+function cardHTML(k) {
+  const T = S['equipe' + k];
+  return `<div class="lbl">Équipe ${k} · ${k === 'A' ? 'à gauche, attaque vers le haut' : 'à droite, attaque vers le bas'}</div>
+  <div class="prev">${shirtSVG(T)}<div><div class="nm">${esc(T.nom)}</div><div class="ct">${esc(T.court)}</div></div></div>
+  <div class="grid2" onclick="event.stopPropagation()">
+    <label>Nom affiché<input value="${esc(T.nom)}" oninput="setT('${k}','nom',this.value)"></label>
+    <label>Abréviation<input value="${esc(T.court)}" maxlength="5" oninput="setT('${k}','court',this.value)"></label>
+  </div>
+  <label style="margin-top:10px" onclick="event.stopPropagation()">Mots dans le chat (séparés par des virgules)<input value="${esc(T.motsCles.join(', '))}" onchange="setT('${k}','motsCles',this.value.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean))"></label>
+  <div class="colors" onclick="event.stopPropagation()">
+    <label>Maillot<input type="color" value="${T.maillot}" oninput="setT('${k}','maillot',this.value)"></label>
+    <label>Bande<input type="color" value="${T.bande}" oninput="setT('${k}','bande',this.value)"></label>
+    <label>Short<input type="color" value="${T.short}" oninput="setT('${k}','short',this.value)"></label>
+    <label>Numéro<input type="color" value="${T.texte}" oninput="setT('${k}','texte',this.value)"></label>
+  </div>`;
+}
+function renderCards() { $('cardA').innerHTML = cardHTML('A'); $('cardB').innerHTML = cardHTML('B'); renderChips(); renderGifts(); }
+function setT(k, f, v) {
+  S['equipe' + k][f] = v;
+  if (f === 'maillot' || f === 'bande' || f === 'texte' || f === 'nom' || f === 'court') {
+    const card = $('card' + k), prev = card.querySelector('.prev');
+    prev.innerHTML = `${shirtSVG(S['equipe' + k])}<div><div class="nm">${esc(S['equipe' + k].nom)}</div><div class="ct">${esc(S['equipe' + k].court)}</div></div>`;
+    renderGifts();
+  }
+}
+function setTarget(k) { target = k; $('cardA').classList.toggle('sel', k === 'A'); $('cardB').classList.toggle('sel', k === 'B'); $('targetTxt').textContent = 'Équipe ' + k; }
+function swapTeams(e) {
+  e.stopPropagation();
+  [S.equipeA, S.equipeB] = [S.equipeB, S.equipeA];
+  for (const g of S.cadeaux) g.equipe = g.equipe === 'A' ? 'B' : g.equipe === 'B' ? 'A' : g.equipe;
+  renderCards(); toast('Équipes échangées');
+}
+
+// ---------------- liste des équipes
+const TEAMS = window.FOOT_TEAMS || [];
+function renderTabs() {
+  const groups = ['Tout', ...new Set(TEAMS.map(t => t.groupe))];
+  $('tabs').innerHTML = groups.map(g => `<button type="button" class="${g === group ? 'on' : ''}" onclick="group='${g}';renderTabs();renderChips()">${g}</button>`).join(' ');
+}
+const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function renderChips() {
+  const q = norm($('search').value.trim());
+  const list = TEAMS.filter(t => (group === 'Tout' || t.groupe === group) && (!q || norm(t.nom + ' ' + t.court + ' ' + t.motsCles.join(' ')).includes(q)));
+  $('chips').innerHTML = list.map(t => {
+    const used = S.equipeA.nom === t.nom || S.equipeB.nom === t.nom;
+    return `<button type="button" class="chip ${used ? 'used' : ''}" onclick="pick('${esc(t.nom).replace(/'/g, "\\'")}')"><span class="sw" style="background:linear-gradient(135deg, ${t.maillot} 0 55%, ${t.bande} 55%)"></span><span><span class="n">${esc(t.nom)}</span><br><span class="c">${esc(t.court)} · ${esc(t.groupe)}</span></span></button>`;
+  }).join('') || '<p class="hint">Aucune équipe trouvée. Tu peux créer la tienne en modifiant le nom et les couleurs au-dessus.</p>';
+}
+function pick(nom) {
+  const t = TEAMS.find(x => x.nom === nom); if (!t) return;
+  const { groupe, ...team } = clone(t); void groupe;
+  S['equipe' + target] = team;
+  toast(`${t.nom} → équipe ${target}`, 'ok');
+  if (target === 'A') setTarget('B');
+  renderCards();
+}
+
+// ---------------- cadeaux
+function renderGifts() {
+  const opt = (v, txt, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(txt)}</option>`;
+  $('gifts').innerHTML = S.cadeaux.map((g, i) => {
+    const info = TIKTOK[norm(g.nom)] || {};
+    return `<tr>
+      <td>${info.image ? `<img class="gimg" src="${esc(info.image)}" alt="">` : ''}</td>
+      <td class="ic"><input value="${esc(g.icone || '')}" oninput="S.cadeaux[${i}].icone=this.value"></td>
+      <td><input list="giftNames" value="${esc(g.nom)}" onchange="setGiftName(${i}, this.value)"></td>
+      <td><input type="number" min="1" value="${g.pieces || 1}" oninput="S.cadeaux[${i}].pieces=+this.value||1"></td>
+      <td><select onchange="S.cadeaux[${i}].equipe=this.value">${opt('A', S.equipeA.nom, g.equipe)}${opt('B', S.equipeB.nom, g.equipe)}</select></td>
+      <td><input type="number" min="0" value="${g.points || ''}" placeholder="auto" oninput="if(this.value)S.cadeaux[${i}].points=+this.value; else delete S.cadeaux[${i}].points"></td>
+      <td class="del"><button type="button" class="dan" title="Supprimer" onclick="S.cadeaux.splice(${i},1);renderGifts()">✕</button></td></tr>`;
+  }).join('');
+}
+function setGiftName(i, v) {
+  S.cadeaux[i].nom = v.trim();
+  const info = TIKTOK[norm(v)]; if (info && info.coins) S.cadeaux[i].pieces = info.coins;
+  renderGifts();
+}
+function addGift() {
+  const a = S.cadeaux.filter(g => g.equipe === 'A').length, b = S.cadeaux.filter(g => g.equipe === 'B').length;
+  S.cadeaux.push({ nom: '', equipe: a <= b ? 'A' : 'B', pieces: 1, icone: '🎁' }); renderGifts();
+  const rows = $('gifts').querySelectorAll('tr'); rows[rows.length - 1].querySelector('td:nth-child(3) input').focus();
+}
+
+// ---------------- réglages du match
+function fillForm() {
+  $('piecesParBut').value = S.piecesParBut; $('butsPourGagner').value = S.butsPourGagner;
+  $('chatPoints').value = (S.chat || {}).points ?? 1; $('chatAttente').value = (S.chat || {}).attente ?? 10;
+  $('likesTous').value = (S.likes || {}).tous_les ?? 100; $('likesPoints').value = (S.likes || {}).points ?? 3;
+  const ab = S.abonnement || {}; $('aboPoints').value = ab.points ?? 5; $('aboSon').value = ab.son === false ? '0' : '1'; $('aboVol').value = ab.volume ?? 0.6;
+  $('inconnu').value = S.cadeau_inconnu || 'camp';
+  const pe = S.penalty || {};
+  $('penPieces').value = pe.piecesParTir ?? 30; $('penWin').value = pe.butsPourGagner ?? 5;
+  $('penChance').value = Math.round((pe.chanceBut ?? 0.72) * 100); $('penCd').value = pe.compteARebours ?? 4;
+  $('penBonus').value = +((pe.bonusGardienParPiece ?? 0.01) * 100).toFixed(2); $('penBonusMax').value = Math.round((pe.bonusGardienMax ?? 0.4) * 100);
+}
+function readForm() {
+  S.piecesParBut = Math.max(1, +$('piecesParBut').value || 30);
+  S.butsPourGagner = Math.max(1, +$('butsPourGagner').value || 3);
+  S.chat = { points: Math.max(0, +$('chatPoints').value || 0), attente: Math.max(0, +$('chatAttente').value || 0) };
+  S.likes = { tous_les: Math.max(1, +$('likesTous').value || 100), points: Math.max(0, +$('likesPoints').value || 0) };
+  S.abonnement = { points: Math.max(0, +$('aboPoints').value || 0), son: $('aboSon').value === '1', volume: +$('aboVol').value };
+  S.cadeau_inconnu = $('inconnu').value;
+  S.penalty = {
+    piecesParTir: Math.max(1, +$('penPieces').value || 30), butsPourGagner: Math.max(1, +$('penWin').value || 5),
+    chanceBut: clampN(+$('penChance').value || 72, 5, 98) / 100, compteARebours: clampN(+$('penCd').value || 4, 1, 15),
+    bonusGardienParPiece: Math.max(0, +$('penBonus').value || 0) / 100, bonusGardienMax: clampN(+$('penBonusMax').value || 0, 0, 90) / 100
+  };
+  S.cadeaux = S.cadeaux.filter(g => g.nom && g.nom.trim());
+}
+
+// ---------------- serveur
+async function api(path, opts) { const r = await fetch(path, Object.assign({ cache: 'no-store' }, opts)); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.statusText); return j; }
+async function save() {
+  readForm();
+  if (!S.equipeA.nom || !S.equipeB.nom) return toast('Il faut un nom pour les deux équipes', 'bad');
+  if (!S.equipeA.motsCles.length || !S.equipeB.motsCles.length) return toast('Ajoute au moins un mot du chat pour chaque équipe', 'bad');
+  try { await api('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(S) }); toast('✅ Enregistré : le jeu se met à jour', 'ok'); renderGifts(); }
+  catch (e) { toast('Erreur : ' + e.message + ' (le serveur est-il lancé ?)', 'bad'); }
+}
+async function resetSeries() {
+  if (!confirm('Remettre le compteur des matchs gagnés à 0 – 0 ?')) return;
+  try { await api('/api/reset-series', { method: 'POST' }); toast('Compteur remis à zéro', 'ok'); } catch (e) { toast('Erreur : ' + e.message, 'bad'); }
+}
+async function resetDefaults() {
+  if (!confirm('Effacer tes réglages et revenir à ceux du fichier config.js ?')) return;
+  try { await api('/api/settings', { method: 'DELETE' }); S = clone(window.FOOT_CONFIG); fillForm(); renderCards(); toast('Réglages d\'origine rétablis', 'ok'); } catch (e) { toast('Erreur : ' + e.message, 'bad'); }
+}
+async function refreshStatus() {
+  try {
+    const s = await api('/api/status');
+    const st = s.status || {};
+    $('dot').className = 'dot ' + (st.state === 'live' ? 'ok' : st.state === 'connecting' ? 'wait' : 'bad');
+    $('srvTxt').innerHTML = `Serveur lancé · <b>${esc(st.text || '')}</b> · ${s.clients} écran(s) connecté(s)`;
+  } catch (e) { $('dot').className = 'dot bad'; $('srvTxt').textContent = 'Serveur non lancé (lance lancer.bat)'; }
+}
+function listenGifts() {
+  try {
+    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    ws.onmessage = (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      const add = (g) => { if (g && g.name) TIKTOK[norm(g.name)] = { coins: g.coins || 0, image: g.image || '', name: g.name }; };
+      if (m.type === 'giftlist') (m.gifts || []).forEach(add);
+      else if (m.type === 'gift') add(m.gift);
+      else return;
+      $('giftNames').innerHTML = Object.values(TIKTOK).sort((a, b) => a.coins - b.coins).map(g => `<option value="${esc(g.name)}">${g.coins} pièces</option>`).join('');
+      renderGifts();
+    };
+    ws.onclose = () => setTimeout(listenGifts, 4000);
+  } catch (e) { /* rien */ }
+}
+let actx;
+function testChime() {
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  const t0 = actx.currentTime, out = actx.createGain(); out.gain.value = +$('aboVol').value; out.connect(actx.destination);
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(), s = t0 + i * 0.09; o.frequency.value = f; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.35, s + 0.015); g.gain.exponentialRampToValueAtTime(0.001, s + 0.9); o.connect(g).connect(out); o.start(s); o.stop(s + 1); });
+}
+
+// ---------------- démarrage
+(async () => {
+  try { const s = await api('/api/settings'); if (s && s.equipeA) S = Object.assign(clone(window.FOOT_CONFIG), s); } catch (e) { /* serveur absent */ }
+  for (const k of ['A', 'B']) { const T = S['equipe' + k]; T.short = T.short || T.maillot; T.texte = T.texte || '#ffffff'; T.gardien = T.gardien || '#1fae5b'; T.motsCles = T.motsCles || [T.court.toLowerCase()]; }
+  fillForm(); renderTabs(); renderCards(); setTarget('A');
+  refreshStatus(); setInterval(refreshStatus, 4000); listenGifts();
+})();
+</script>
+</body>
+</html>

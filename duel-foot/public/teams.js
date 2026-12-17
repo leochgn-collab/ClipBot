@@ -1,0 +1,77 @@
+// ============================================================
+//  Liste des équipes proposées dans la page de gestion
+//  (noms et couleurs uniquement : pas de logos officiels)
+//  [nom, court, maillot, bande, short, texte, gardien, mots-clés...]
+// ============================================================
+window.FOOT_TEAMS = (() => {
+  const T = (groupe, nom, court, maillot, bande, short, texte, gardien, ...motsCles) =>
+    ({ groupe, nom, court, maillot, bande, short, texte, gardien, motsCles: motsCles.length ? motsCles : [court.toLowerCase()] });
+  const L1 = 'Ligue 1', EU = 'Europe', NAT = 'Sélections nationales';
+  return [
+    T(L1, 'PSG', 'PSG', '#0b2a6b', '#e30613', '#0b2a6b', '#ffffff', '#1fae5b', 'psg', 'paris'),
+    T(L1, 'MARSEILLE', 'OM', '#ffffff', '#2fa8e0', '#ffffff', '#2fa8e0', '#f2c200', 'om', 'marseille'),
+    T(L1, 'MONACO', 'ASM', '#e2001a', '#ffffff', '#ffffff', '#ffffff', '#111111', 'asm', 'monaco'),
+    T(L1, 'LYON', 'OL', '#ffffff', '#1d3d8f', '#ffffff', '#1d3d8f', '#f2c200', 'ol', 'lyon'),
+    T(L1, 'LILLE', 'LOSC', '#e01e13', '#1b2a5c', '#1b2a5c', '#ffffff', '#1fae5b', 'losc', 'lille'),
+    T(L1, 'NICE', 'OGCN', '#e30613', '#111111', '#111111', '#ffffff', '#1fae5b', 'ogcn', 'nice'),
+    T(L1, 'LENS', 'RCL', '#ffd400', '#e30613', '#111111', '#e30613', '#1fae5b', 'rcl', 'lens'),
+    T(L1, 'RENNES', 'SRFC', '#e30613', '#111111', '#111111', '#ffffff', '#1fae5b', 'srfc', 'rennes'),
+    T(L1, 'STRASBOURG', 'RCSA', '#009fe3', '#ffffff', '#ffffff', '#ffffff', '#f2c200', 'rcsa', 'strasbourg'),
+    T(L1, 'BREST', 'SB29', '#e30613', '#ffffff', '#ffffff', '#ffffff', '#1fae5b', 'brest', 'sb29'),
+    T(L1, 'NANTES', 'FCN', '#ffd400', '#00843d', '#00843d', '#00843d', '#111111', 'fcn', 'nantes'),
+    T(L1, 'TOULOUSE', 'TFC', '#5b2d8e', '#ffffff', '#ffffff', '#ffffff', '#f2c200', 'tfc', 'toulouse'),
+    T(L1, 'AUXERRE', 'AJA', '#ffffff', '#0055a4', '#ffffff', '#0055a4', '#f2c200', 'aja', 'auxerre'),
+    T(L1, 'ANGERS', 'SCO', '#111111', '#ffffff', '#111111', '#ffffff', '#f2c200', 'sco', 'angers'),
+    T(L1, 'LE HAVRE', 'HAC', '#7fb2e5', '#0b2a4a', '#0b2a4a', '#0b2a4a', '#f2c200', 'hac', 'havre', 'le havre'),
+    T(L1, 'LORIENT', 'FCL', '#ff7f00', '#111111', '#111111', '#111111', '#1fae5b', 'fcl', 'lorient'),
+    T(L1, 'PARIS FC', 'PFC', '#0b1f4b', '#8fb4e3', '#0b1f4b', '#ffffff', '#f2c200', 'pfc', 'paris fc'),
+    T(L1, 'METZ', 'FCM', '#8a1538', '#ffffff', '#8a1538', '#ffffff', '#f2c200', 'fcm', 'metz'),
+    T(L1, 'SAINT-ÉTIENNE', 'ASSE', '#00843d', '#ffffff', '#ffffff', '#ffffff', '#111111', 'asse', 'saint etienne', 'sainte', 'verts'),
+    T(L1, 'MONTPELLIER', 'MHSC', '#0b2a6b', '#f47b20', '#0b2a6b', '#ffffff', '#1fae5b', 'mhsc', 'montpellier'),
+    T(L1, 'REIMS', 'SDR', '#e30613', '#ffffff', '#ffffff', '#ffffff', '#111111', 'sdr', 'reims'),
+    T(L1, 'BORDEAUX', 'FCGB', '#1b2a5c', '#ffffff', '#1b2a5c', '#ffffff', '#f2c200', 'fcgb', 'bordeaux'),
+
+    T(EU, 'REAL MADRID', 'RMA', '#ffffff', '#c9a227', '#ffffff', '#1b2a5c', '#1fae5b', 'real', 'madrid', 'rma'),
+    T(EU, 'BARCELONE', 'BAR', '#004d98', '#a50044', '#004d98', '#ffd400', '#f2c200', 'barca', 'barcelone', 'fcb'),
+    T(EU, 'ATLÉTICO', 'ATM', '#e30613', '#ffffff', '#1b2a5c', '#ffffff', '#1fae5b', 'atletico', 'atm'),
+    T(EU, 'MANCHESTER CITY', 'MCI', '#6cabdd', '#ffffff', '#ffffff', '#1c2c5b', '#f2c200', 'city', 'mci'),
+    T(EU, 'MANCHESTER UNITED', 'MUN', '#da291c', '#111111', '#ffffff', '#ffffff', '#1fae5b', 'united', 'manu', 'mun'),
+    T(EU, 'LIVERPOOL', 'LIV', '#c8102e', '#00b2a9', '#c8102e', '#ffffff', '#f2c200', 'liverpool', 'liv', 'reds'),
+    T(EU, 'ARSENAL', 'ARS', '#ef0107', '#ffffff', '#ffffff', '#ffffff', '#1fae5b', 'arsenal', 'ars'),
+    T(EU, 'CHELSEA', 'CHE', '#034694', '#ffffff', '#034694', '#ffffff', '#f2c200', 'chelsea', 'che'),
+    T(EU, 'TOTTENHAM', 'TOT', '#ffffff', '#132257', '#132257', '#132257', '#f2c200', 'tottenham', 'spurs', 'tot'),
+    T(EU, 'BAYERN', 'FCB', '#dc052d', '#ffffff', '#dc052d', '#ffffff', '#1fae5b', 'bayern'),
+    T(EU, 'DORTMUND', 'BVB', '#fde100', '#111111', '#111111', '#111111', '#1fae5b', 'dortmund', 'bvb'),
+    T(EU, 'JUVENTUS', 'JUV', '#ffffff', '#111111', '#111111', '#111111', '#f2c200', 'juve', 'juventus'),
+    T(EU, 'INTER', 'INT', '#0068a8', '#111111', '#111111', '#ffffff', '#f2c200', 'inter'),
+    T(EU, 'AC MILAN', 'MIL', '#fb090b', '#111111', '#ffffff', '#ffffff', '#1fae5b', 'milan', 'acm'),
+    T(EU, 'NAPLES', 'NAP', '#12a0d7', '#ffffff', '#ffffff', '#ffffff', '#f2c200', 'naples', 'napoli'),
+    T(EU, 'AS ROME', 'ROM', '#8e1f2f', '#f0bc42', '#ffffff', '#f0bc42', '#1fae5b', 'roma', 'rome'),
+    T(EU, 'BENFICA', 'BEN', '#e30613', '#ffffff', '#ffffff', '#ffffff', '#1fae5b', 'benfica'),
+    T(EU, 'FC PORTO', 'FCP', '#0055a4', '#ffffff', '#0055a4', '#ffffff', '#f2c200', 'porto', 'fcp'),
+    T(EU, 'AJAX', 'AJX', '#ffffff', '#d2122e', '#ffffff', '#d2122e', '#1fae5b', 'ajax'),
+    T(EU, 'GALATASARAY', 'GAL', '#a90432', '#fdb912', '#a90432', '#fdb912', '#1fae5b', 'galatasaray', 'gala', 'cimbom'),
+    T(EU, 'CELTIC', 'CEL', '#ffffff', '#018749', '#ffffff', '#018749', '#f2c200', 'celtic'),
+
+    T(NAT, 'FRANCE', 'FRA', '#1c2d5a', '#e30613', '#ffffff', '#ffffff', '#1fae5b', 'france', 'fra', 'bleus'),
+    T(NAT, 'BRÉSIL', 'BRA', '#ffdc02', '#009c3b', '#0b4ea2', '#0b4ea2', '#111111', 'bresil', 'bra', 'brasil'),
+    T(NAT, 'ARGENTINE', 'ARG', '#75aadb', '#ffffff', '#111111', '#111111', '#1fae5b', 'argentine', 'arg'),
+    T(NAT, 'ESPAGNE', 'ESP', '#c60b1e', '#ffc400', '#1b2a5c', '#ffc400', '#1fae5b', 'espagne', 'esp'),
+    T(NAT, 'ANGLETERRE', 'ENG', '#ffffff', '#1b2a5c', '#1b2a5c', '#1b2a5c', '#f2c200', 'angleterre', 'eng'),
+    T(NAT, 'ALLEMAGNE', 'GER', '#ffffff', '#111111', '#111111', '#111111', '#1fae5b', 'allemagne', 'ger'),
+    T(NAT, 'ITALIE', 'ITA', '#0a6ec7', '#ffffff', '#ffffff', '#ffffff', '#f2c200', 'italie', 'ita'),
+    T(NAT, 'PORTUGAL', 'POR', '#c8102e', '#006600', '#c8102e', '#ffd400', '#111111', 'portugal', 'por'),
+    T(NAT, 'PAYS-BAS', 'NED', '#f36c21', '#ffffff', '#f36c21', '#111111', '#1fae5b', 'pays bas', 'hollande', 'ned'),
+    T(NAT, 'BELGIQUE', 'BEL', '#c8102e', '#111111', '#c8102e', '#ffd400', '#1fae5b', 'belgique', 'bel'),
+    T(NAT, 'CROATIE', 'CRO', '#ffffff', '#e30613', '#ffffff', '#1b2a5c', '#1fae5b', 'croatie', 'cro'),
+    T(NAT, 'MAROC', 'MAR', '#c1272d', '#006233', '#006233', '#ffffff', '#111111', 'maroc', 'mar', 'dima'),
+    T(NAT, 'ALGÉRIE', 'ALG', '#ffffff', '#006633', '#ffffff', '#006633', '#111111', 'algerie', 'alg', 'dz'),
+    T(NAT, 'TUNISIE', 'TUN', '#e70013', '#ffffff', '#ffffff', '#ffffff', '#111111', 'tunisie', 'tun'),
+    T(NAT, 'SÉNÉGAL', 'SEN', '#ffffff', '#00853f', '#ffffff', '#00853f', '#f2c200', 'senegal', 'sen'),
+    T(NAT, "CÔTE D'IVOIRE", 'CIV', '#f77f00', '#009e60', '#ffffff', '#ffffff', '#111111', 'cote d ivoire', 'civ', 'ivoire'),
+    T(NAT, 'CAMEROUN', 'CMR', '#007a5e', '#ce1126', '#ce1126', '#fcd116', '#111111', 'cameroun', 'cmr'),
+    T(NAT, 'ÉTATS-UNIS', 'USA', '#ffffff', '#1b2a5c', '#1b2a5c', '#1b2a5c', '#f2c200', 'usa', 'etats unis'),
+    T(NAT, 'MEXIQUE', 'MEX', '#006847', '#ce1126', '#ffffff', '#ffffff', '#111111', 'mexique', 'mex'),
+    T(NAT, 'JAPON', 'JPN', '#1b2a6b', '#e30613', '#1b2a6b', '#ffffff', '#f2c200', 'japon', 'jpn'),
+  ];
+})();
