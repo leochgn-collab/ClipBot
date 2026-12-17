@@ -684,7 +684,7 @@ function movePlayer(p, tx, tz, speed, dt) {
   const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
   const sp = d > 0.3 ? Math.min(speed, d * 2) : 0;
   const vx = d > 0 ? dx / d * sp : 0, vz = d > 0 ? dz / d * sp : 0;
-  p.vx = lerp(p.vx, vx, Math.min(1, dt * 5)); p.vz = lerp(p.vz, vz, Math.min(1, dt * 5));
+  p.vx = lerp(p.vx, vx, Math.min(1, dt * 2.5)); p.vz = lerp(p.vz, vz, Math.min(1, dt * 2.5));
   p.x += p.vx * dt; p.z += p.vz * dt;
   p.run += Math.hypot(p.vx, p.vz) * dt * 1.2;
 }
@@ -798,16 +798,17 @@ function playSim(dt, now) {
     if (p === presser) { const q = match.owner, g = OWN[t]; movePlayer(p, q.x + (CX - q.x) * 0.05, q.z + (g - q.z) * 0.04, 7.6 * sp, dt); continue; }
     const depth = Math.abs(p.bz - own), prog = clamp(Math.abs(ball.z - own), 0, PL);
     let tx, tz;
-    if (possT === t) { tz = own + dir * (depth * 0.55 + prog * 0.6 + 5); tx = CX + (p.bx - CX) * 1.2 + (ball.x - CX) * 0.2; }
-    else { tz = own + dir * (depth * 0.45 + prog * 0.42); tx = CX + (p.bx - CX) * 0.7 + (ball.x - CX) * 0.4; }
+    // zone par poste : la largeur suit peu le ballon, pour que les joueurs restent étalés
+    if (possT === t) { tz = own + dir * (depth * 0.55 + prog * 0.6 + 5); tx = CX + (p.bx - CX) * 1.15 + (ball.x - CX) * 0.1; }
+    else { tz = own + dir * (depth * 0.45 + prog * 0.42); tx = CX + (p.bx - CX) * 0.85 + (ball.x - CX) * 0.15; }
     if (p === cover) { tx = lerp(tx, ball.x, 0.5); tz = lerp(tz, own + dir * Math.max(8, Math.abs(ball.z - own) - 8), 0.6); }
-    tx += Math.sin(now * 0.5 + p.id) * 1.5;
+    tx += Math.sin(now * 0.5 + p.id) * 0.6;
     movePlayer(p, clamp(tx, 2, PW - 2), clamp(tz, 3, PL - 3), (Math.hypot(tx - p.x, tz - p.z) > 10 ? 7 : 5) * sp, dt);
   }
   // séparation : les joueurs ne se superposent pas
   for (let i = 0; i < players.length; i++) for (let j = i + 1; j < players.length; j++) {
-    const a = players[i], b = players[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), min = a.team === b.team ? 4 : 2.2;
-    if (d > 0.01 && d < min) { const push = (min - d) / 2, ux = dx / d, uz = dz / d; if (a !== match.owner) { a.x -= ux * push; a.z -= uz * push; } if (b !== match.owner) { b.x += ux * push; b.z += uz * push; } }
+    const a = players[i], b = players[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), min = a.team === b.team ? 3 : 2;
+    if (d > 0.01 && d < min) { const push = (min - d) * 0.25, ux = dx / d, uz = dz / d; if (a !== match.owner) { a.x -= ux * push; a.z -= uz * push; } if (b !== match.owner) { b.x += ux * push; b.z += uz * push; } }
   }
   for (const p of pops) p.t += dt;
   for (let i = pops.length - 1; i >= 0; i--) if (pops[i].t > 1.4) pops.splice(i, 1);
