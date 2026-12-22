@@ -282,7 +282,7 @@ precision mediump float; in vec3 vC; out vec4 o; void main(){ o = vec4(vC, 1.); 
     const white = texture((() => { const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 4, 4); return c; })());
 
     // ombres : une texture de profondeur par projecteur (tableau de 4 couches)
-    const SHS = lite ? 512 : low ? 1024 : 2048, shTex = gl.createTexture();
+    const SHS = lite ? 1024 : low ? 1024 : 2048, shTex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, shTex);
     gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.DEPTH_COMPONENT24, SHS, SHS, 4);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
