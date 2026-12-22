@@ -24,6 +24,7 @@ const R = window.Rendu;
 let inActor = false;
 const drawActor = R.actors(() => ctx, (c) => { ctx = c; });
 const GL_OK = R.want3D();
+const SPRITE = GL_OK !== 'full'; // rendu 2D par sprites (sans GPU dédiée)
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hex(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
@@ -201,13 +202,13 @@ for (const [x, z, n] of formA) { addPlayer('A', n === 9 ? 'st' : 'f', n, x, z); 
 const striker = (t) => players.find(p => p.team === t && p.role === 'st');
 const keeper = (t) => players.find(p => p.team === t && p.role === 'gk');
 
-function drawPlayer(p) {
-  const s = P(p.x, 0, p.z); if (!s) return;
+function drawPlayer(p, sp) {
+  const s = sp || P(p.x, 0, p.z); if (!s) return;
   const T = TEAMS[p.team], gk = p.role === 'gk';
-  const h = 1.85 * SCALE * s.k, w = h * 0.36;
-  const moving = Math.hypot(p.vx, p.vz) > 0.4;
-  const ph = p.run, sw = moving ? Math.sin(ph) * 0.5 : 0;
-  const jy = p.jump > 0 ? Math.abs(Math.sin(p.jump * 9)) * h * 0.18 : 0;
+  const h = sp ? sp.h : 1.85 * SCALE * s.k, w = h * 0.36;
+  const moving = sp ? sp.moving : Math.hypot(p.vx, p.vz) > 0.4;
+  const ph = sp ? sp.ph : p.run, sw = moving ? Math.sin(ph) * 0.5 : 0;
+  const jy = sp || p.jump <= 0 ? 0 : Math.abs(Math.sin(p.jump * 9)) * h * 0.18;
   if (!inActor) {
   // ombres (une par projecteur) + ombre de contact
   for (const [lx, , lz] of LIGHTS) {
@@ -263,6 +264,30 @@ function drawPlayer(p) {
   ctx.restore();
 }
 
+// ---------------------------------------------------------- sprites (rendu sans GPU)
+const SPR = new Map();
+function playerSprite(p) {
+  const s = P(p.x, 0, p.z); if (!s) return;
+  const h = 1.85 * SCALE * s.k;
+  const hq = Math.max(6, Math.round(h / 3) * 3);
+  const moving = Math.hypot(p.vx, p.vz) > 0.4;
+  const TAU = Math.PI * 2;
+  const phq = moving ? Math.round((((p.run % TAU) + TAU) % TAU) / TAU * 16) % 16 : 0;
+  const q = { ...p, kick: Math.round((p.kick || 0) * 8) / 8, dive: Math.round((p.dive || 0) * 8) / 8, diveDir: p.diveDir || 0, jump: p.jump > 0 ? 1 : 0 };
+  const key = [p.team, p.role, p.num, p.skin, p.hair, p.boot, p.long ? 1 : 0, hq, phq, moving ? 1 : 0, q.kick, q.dive, q.diveDir, q.jump].join('|');
+  let spr = SPR.get(key);
+  if (!spr) {
+    if (SPR.size > 3000) SPR.clear();
+    const W = Math.ceil(hq * 1.6) + 4, H = Math.ceil(hq * 1.7) + 4, ox = W / 2, oy = Math.round(hq * 1.05) + 2;
+    const c = mk(W, H), sv = ctx; ctx = c.getContext('2d'); inActor = true;
+    try { drawPlayer(q, { x: ox, y: oy, h: hq, ph: phq / 16 * TAU, moving }); } finally { inActor = false; ctx = sv; }
+    spr = { c, ox, oy }; SPR.set(key, spr);
+  }
+  const sc = h / hq, w = h * 0.36;
+  const jy = q.jump ? Math.abs(Math.sin(p.jump * 9)) * h * 0.18 : 0;
+  ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, w * 0.55, w * 0.16, 0, 0, 7); ctx.fill();
+  ctx.drawImage(spr.c, s.x - spr.ox * sc, s.y - jy - spr.oy * sc, spr.c.width * sc, spr.c.height * sc);
+}
 function playerActor(p) {
   const s = P(p.x, 0, p.z); if (!s) return; const hpx = 1.85 * SCALE * s.k, lights = [];
   for (const [lx, ly, lz] of LIGHTS) {
@@ -380,6 +405,12 @@ function drawBoards(t) {
   }
 }
 const LIGHTS = [[-26, 34, PL + 26], [PW + 26, 34, PL + 26], [-26, 34, 30], [PW + 26, 34, 30]];
+if (SPRITE) { // lumières et étalonnage cuits une fois dans le décor
+  const sv = ctx; ctx = bg.getContext('2d');
+  for (const [x, y, z] of LIGHTS) { const p = P(x, y, z); if (p) { glow(p.x, p.y, 120, '#fff6dc', 0.9); glow(p.x, p.y, 30, '#ffffff', 1); } }
+  R.grade(ctx, VW, VH, { vignette: 0.5, grain: 0 });
+  ctx = sv;
+}
 
 // ---------------------------------------------------------- état du match
 let score = { A: 0, B: 0 }, pts = { A: 0, B: 0 }, series = { A: 0, B: 0 };
@@ -1054,7 +1085,7 @@ function draw3D(t) {
   for (const c of conf) { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.r); ctx.fillStyle = c.c; ctx.fillRect(-c.w / 2, -c.w / 4, c.w, c.w / 2); ctx.restore(); }
   for (const f of fireworks) { if (f.t <= 0) continue; const a = 1 - f.t / f.life; glow(f.x, f.y, 9, f.col === '#ffffff' ? '#ffffff' : f.col, a); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(f.x - 1.5, f.y - 1.5, 3, 3); }
 }
-try { if (F3 && GL_OK) initGL(); } catch (e) { console.warn('3D indisponible, rendu 2D :', e); S3 = null; const g = document.getElementById('gl3d'); if (g) g.remove(); }
+try { if (F3 && GL_OK === 'full') initGL(); } catch (e) { console.warn('3D indisponible, rendu 2D :', e); S3 = null; const g = document.getElementById('gl3d'); if (g) g.remove(); }
 function draw(t) {
   if (S3) { draw3D(t); return; }
   ctx.save();
@@ -1065,10 +1096,10 @@ function draw(t) {
   if (shake > 0) ctx.translate(rand(-1, 1) * 14 * shake, rand(-1, 1) * 10 * shake);
   ctx.drawImage(bg, 0, 0);
   drawCrowd(t);
-  for (const [x, y, z] of LIGHTS) { const p = P(x, y, z); if (p) { glow(p.x, p.y, 120, '#fff6dc', 0.9); glow(p.x, p.y, 30, '#ffffff', 1); } }
+  if (!SPRITE) for (const [x, y, z] of LIGHTS) { const p = P(x, y, z); if (p) { glow(p.x, p.y, 120, '#fff6dc', 0.9); glow(p.x, p.y, 30, '#ffffff', 1); } }
   drawBoards(t);
   drawGoal(PL, 1, nets.B);
-  const items = players.map(p => ({ z: p.z, d: () => playerActor(p) }));
+  const items = players.map(p => ({ z: p.z, d: SPRITE ? () => playerSprite(p) : () => playerActor(p) }));
   items.push({ z: ball.z - 0.01, d: drawBall });
   items.sort((a, b) => b.z - a.z);
   for (const it of items) it.d();
@@ -1086,7 +1117,7 @@ function draw(t) {
     if (m.flare && m.t < m.life * 0.7) { const f = P(m.x - m.vx * m.t, m.y - m.vy * m.t, m.z - m.vz * m.t); if (f) { glow(f.x, f.y, 40 + Math.random() * 12, '#ff5a1f', 0.9); glow(f.x, f.y, 10, '#ffffff', 1); } }
   }
   ctx.restore();
-  R.grade(ctx, VW, VH, { vignette: 0.5, grain: 0.05 });
+  if (!SPRITE) R.grade(ctx, VW, VH, { vignette: 0.5, grain: 0.05 });
   for (const c of conf) { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.r); ctx.fillStyle = c.c; ctx.fillRect(-c.w / 2, -c.w / 4, c.w, c.w / 2); ctx.restore(); }
   for (const f of fireworks) { if (f.t <= 0) continue; const a = 1 - f.t / f.life; glow(f.x, f.y, 9, f.col === '#ffffff' ? '#ffffff' : f.col, a); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(f.x - 1.5, f.y - 1.5, 3, 3); }
 }
