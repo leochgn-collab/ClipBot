@@ -863,7 +863,7 @@ let S3 = null, K3 = null, OVK = 1;
 const tex3 = {}, kitCache = {};
 function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 function initGL() {
-  const LITE = GL_OK === 'lite', glc = LITE ? canvasOf(Math.round(VW * 0.42), Math.round(VH * 0.42)) : canvasOf(VW, VH); glc.id = 'gl3d';
+  const LITE = GL_OK === 'lite', ECH = LITE ? ((/[?&]echelle=1\b/.test(location.search)) ? 1 : 0.42) : 1, glc = LITE ? canvasOf(Math.round(VW * ECH), Math.round(VH * ECH)) : canvasOf(VW, VH); glc.id = 'gl3d';
   glc.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;background:linear-gradient(#020309,#0b1020 40%,#0d1426)';
   cv.parentNode.insertBefore(glc, cv);
   S3 = F3.create(glc, {
@@ -876,7 +876,7 @@ function initGL() {
   });
   S3.lite = LITE; K3 = F3.humanKit(S3);
   // mode léger : la surcouche 2D (drapeaux, confettis, fumigènes) est aussi calculée en demi-résolution
-  if (LITE) { cv.width = VW >> 1; cv.height = VH >> 1; OVK = 0.5; }
+  if (LITE) { OVK = ECH >= 1 ? 1 : 0.5; cv.width = Math.round(VW * OVK); cv.height = Math.round(VH * OVK); }
   K3.ball = S3.mesh(F3.sphereGeo(24, 16));
   K3.cyl = S3.mesh(F3.lathe([[1, 0.0001], [1, 1], [0, 1], [0, 0.0001]], 16));
   tex3.ball = S3.texture(ballCanvas());
