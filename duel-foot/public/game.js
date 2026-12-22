@@ -284,7 +284,8 @@ function playerSprite(p) {
     spr = { c, ox, oy }; SPR.set(key, spr);
   }
   const sc = h / hq, w = h * 0.36;
-  const jy = q.jump ? Math.abs(Math.sin(p.jump * 9)) * h * 0.18 : 0;
+  const moving2 = Math.hypot(p.vx, p.vz) > 0.4;
+  const jy = (q.jump ? Math.abs(Math.sin(p.jump * 9)) * h * 0.18 : 0) + (moving2 ? Math.abs(Math.sin(p.run * 2)) * h * 0.022 : 0);
   for (const [lx, , lz] of LIGHTS) {
     const dx = p.x - lx, dz = p.z - lz, dl = Math.hypot(dx, dz) || 1, e = P(p.x + dx / dl * 1.85 * SCALE * 0.9, 0, p.z + dz / dl * 1.85 * SCALE * 0.9);
     if (!e) continue;
@@ -720,7 +721,10 @@ function movePlayer(p, tx, tz, speed, dt) {
   const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
   const sp = d > 0.3 ? Math.min(speed, d * 2) : 0;
   const vx = d > 0 ? dx / d * sp : 0, vz = d > 0 ? dz / d * sp : 0;
-  p.vx = lerp(p.vx, vx, Math.min(1, dt * 2.5)); p.vz = lerp(p.vz, vz, Math.min(1, dt * 2.5));
+  // accélération douce, freinage plus net : le joueur ne se met pas à l'arrêt instantanément
+  const speedNow = Math.hypot(p.vx, p.vz), speedWant = Math.hypot(vx, vz);
+  const rate = speedWant >= speedNow ? 2.2 : 3.6;
+  p.vx = lerp(p.vx, vx, Math.min(1, dt * rate)); p.vz = lerp(p.vz, vz, Math.min(1, dt * rate));
   p.x += p.vx * dt; p.z += p.vz * dt;
   p.run += Math.hypot(p.vx, p.vz) * dt * 1.2;
 }
